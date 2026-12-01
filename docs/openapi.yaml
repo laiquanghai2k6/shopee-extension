@@ -1,0 +1,615 @@
+openapi: 3.0.3
+info:
+  title: Shopee Review Analyzer API
+  version: '1.0.0'
+  description: |
+    API contract cho hệ thống **Shopee Review Analyzer** (Chrome Extension MV3 → NestJS API → PostgreSQL + Redis/BullMQ).
+
+    ### Quy ước chung
+    - **Versioning:** URI prefix `/api/v1` kèm header `X-API-Version-Served: 1` trên mọi phản hồi.
+    - **Validation:** Strict DTO (từ chối mọi field không khai báo với `422 Unprocessable Content`).
+    - **Error format:** Mọi lỗi trả về chuẩn RFC 9457 (`application/problem+json`) kèm `request_id`.
+    - **Idempotency:** Các endpoint ghi hỗ trợ header `Idempotency-Key` (TTL 24 giờ, gắn theo user; tái sử dụng key với payload khác trả về `409 Conflict`).
+    - **Caching:** Các endpoint `GET` hỗ trợ `ETag` / `If-None-Match` (`304 Not Modified`).
+servers:
+  - url: http://localhost:8000
+    description: Local Docker Compose / Development server
+
+tags:
+  - name: auth
+    description: Đăng ký, đăng nhập Email/Mật khẩu và Google OAuth
+  - name: reviews
+    description: Thu thập (ingest) đánh giá từ Shopee
+  - name: products
+    description: Truy vấn đánh giá và khởi tạo phân tích theo sản phẩm
+  - name: analyses
+    description: Theo dõi trạng thái và kết quả phân tích bất đồng bộ
+  - name: system
+    description: Healthcheck và Prometheus metrics
+
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      summary: Đăng ký tài khoản mới
+      description: Tạo tài khoản bằng email và mật khẩu (tối thiểu 8 ký tự), trả về thông tin user và JWT có hiệu lực 1 giờ. Giới hạn 5 request/phút theo IP.
+      operationId: registerAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+      responses:
+        '201':
+          description: Tạo tài khoản thành công và cấp JWT
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+            X-API-Version-Served: { $ref: '#/components/headers/XApiVersionServed' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      summary: Đăng nhập bằng Email và Mật khẩu
+      description: Xác thực tài khoản và cấp JWT (hạn 1 giờ). Giới hạn 5 request/phút theo IP.
+      operationId: loginAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+            X-API-Version-Served: { $ref: '#/components/headers/XApiVersionServed' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/auth/google:
+    post:
+      tags: [auth]
+      summary: Đăng nhập bằng Google OAuth
+      description: Xác minh Google `access_token` với Google OAuth2/OIDC (đúng `GOOGLE_CLIENT_ID`), tạo hoặc lấy tài khoản gắn `google_sub` và cấp JWT. Giới hạn 10 request/phút theo IP.
+      operationId: loginGoogle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthRequest'
+      responses:
+        '200':
+          description: Xác thực Google thành công
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+            X-API-Version-Served: { $ref: '#/components/headers/XApiVersionServed' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Email đã được đăng ký bằng mật khẩu trước đó (không tự động gộp tài khoản)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/reviews/ingest:
+    post:
+      tags: [reviews]
+      summary: Đẩy lô đánh giá (1–50 reviews) của một sản phẩm
+      description: |
+        Nhận batch từ 1 đến 50 review thuộc **cùng một sản phẩm** (`shop_id` và `item_id` giống nhau), thực hiện upsert theo `rating_id`.
+        Giới hạn 60 request/phút theo từng user.
+      operationId: ingestReviews
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestReviewsRequest'
+      responses:
+        '202':
+          description: Đã tiếp nhận batch review
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+            X-API-Version-Served: { $ref: '#/components/headers/XApiVersionServed' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestReviewsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Trùng `Idempotency-Key` với payload khác, hoặc `item_id` thuộc một `shop_id` khác
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/products/{itemId}/reviews:
+    get:
+      tags: [products, reviews]
+      summary: Truy vấn danh sách đánh giá của sản phẩm
+      description: Hỗ trợ keyset cursor pagination, lọc theo số sao / có media, sắp xếp theo thời gian, chọn trường trả về (`fields`) và cache `ETag`.
+      operationId: listProductReviews
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+        - name: limit
+          in: query
+          description: Số lượng review mỗi trang (1–100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          description: Con trỏ phân trang (`base64url`) lấy từ `next_cursor` của lần gọi trước
+          schema:
+            type: string
+            maxLength: 500
+        - name: rating_star
+          in: query
+          description: Lọc theo số sao (1–5)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+        - name: has_media
+          in: query
+          description: Lọc theo review có ảnh/video hay không
+          schema:
+            type: string
+            enum: ['true', 'false']
+        - name: sort
+          in: query
+          description: Thứ tự sắp xếp theo thời gian đăng (`ctime`)
+          schema:
+            type: string
+            enum: [newest, oldest]
+            default: newest
+        - name: fields
+          in: query
+          description: Danh sách trường cần trả về, phân tách bằng dấu phẩy (ví dụ `rating_id,rating_star,comment`)
+          schema:
+            type: string
+            maxLength: 250
+            example: rating_id,rating_star,comment
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Danh sách review và con trỏ trang kế tiếp
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control:
+              description: Chính sách cache (`private, max-age=30`)
+              schema: { type: string, example: 'private, max-age=30' }
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+            X-API-Version-Served: { $ref: '#/components/headers/XApiVersionServed' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewListResponse'
+        '304':
+          description: Dữ liệu chưa thay đổi (khớp `If-None-Match`)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+
+  /api/v1/products/{itemId}/analyses:
+    post:
+      tags: [products, analyses]
+      summary: Tạo job phân tích bất đồng bộ cho sản phẩm
+      description: Tạo bản ghi phân tích ở trạng thái `queued`, đẩy job vào BullMQ (Redis) để Worker xử lý nền và trả về `202 Accepted` kèm header `Location`.
+      operationId: createProductAnalysis
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Đã xếp hàng job phân tích
+          headers:
+            Location:
+              description: Đường dẫn để kiểm tra trạng thái job (`/api/v1/analyses/{id}`)
+              schema:
+                type: string
+                example: /api/v1/analyses/550e8400-e29b-41d4-a716-446655440000
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+            X-API-Version-Served: { $ref: '#/components/headers/XApiVersionServed' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisQueuedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+
+  /api/v1/analyses/{id}:
+    get:
+      tags: [analyses]
+      summary: Xem trạng thái và kết quả phân tích
+      description: Chỉ chủ sở hữu (`owner_id === user.id`) mới có quyền xem. Trả `403 Forbidden` nếu dùng token của tài khoản khác.
+      operationId: getAnalysis
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID của bản ghi phân tích
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Trạng thái và kết quả phân tích
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control:
+              description: '`private, max-age=30` khi `status=done`; `private, no-store` khi đang chạy'
+              schema: { type: string, example: 'private, max-age=30' }
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+            X-API-Version-Served: { $ref: '#/components/headers/XApiVersionServed' }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisDetailResponse'
+        '304':
+          description: Dữ liệu chưa thay đổi (khớp `If-None-Match`)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+
+  /livez:
+    get:
+      tags: [system]
+      summary: Liveness probe
+      operationId: getLiveness
+      responses:
+        '200':
+          description: Process đang hoạt động
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+
+  /readyz:
+    get:
+      tags: [system]
+      summary: Readiness probe
+      description: Kiểm tra kết nối PostgreSQL (`SELECT 1`) và Redis (`PING`).
+      operationId: getReadiness
+      responses:
+        '200':
+          description: Sẵn sàng nhận traffic
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /metrics:
+    get:
+      tags: [system]
+      summary: Prometheus metrics (RED & Node.js runtime)
+      operationId: getMetrics
+      responses:
+        '200':
+          description: Dữ liệu metrics theo định dạng Prometheus text
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT HS256 nhận từ `/api/v1/auth/register`, `/login` hoặc `/google` (hết hạn sau 1 giờ).
+
+  parameters:
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      description: Mã sản phẩm Shopee (`item_id`, chuỗi số 1–40 ký tự)
+      schema:
+        type: string
+        pattern: '^\d{1,40}$'
+        example: '67890'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Khóa chống gửi trùng request (TTL 24 giờ, chỉ gồm chữ/số/`_`/`-`, tối đa 128 ký tự)
+      schema:
+        type: string
+        pattern: '^[\w-]{1,128}$'
+        example: 550e8400-e29b-41d4-a716-446655440000
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: Giá trị `ETag` của lần gọi trước để kiểm tra cache (`304 Not Modified`)
+      schema:
+        type: string
+
+  headers:
+    XRequestId:
+      description: Mã định danh request dùng để truy vết log
+      schema: { type: string }
+    XApiVersionServed:
+      description: Phiên bản API đang phục vụ
+      schema: { type: string, example: '1' }
+    ETag:
+      description: Mã băm SHA-256 của response body
+      schema: { type: string }
+    RetryAfter:
+      description: Số giây cần chờ trước khi gửi lại request
+      schema: { type: integer, minimum: 1 }
+
+  schemas:
+    CredentialsRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          example: test@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          example: password123
+
+    GoogleAuthRequest:
+      type: object
+      additionalProperties: false
+      required: [access_token]
+      properties:
+        access_token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+
+    AuthResponse:
+      type: object
+      required: [user, access_token]
+      properties:
+        user:
+          type: object
+          required: [id, email]
+          properties:
+            id: { type: string, format: uuid }
+            email: { type: string, format: email }
+        access_token:
+          type: string
+          description: JWT Bearer token (hạn 1 giờ)
+
+    ReviewInput:
+      type: object
+      additionalProperties: false
+      required:
+        - shop_id
+        - item_id
+        - rating_id
+        - rating_star
+        - comment
+        - author_username
+        - ctime
+        - has_media
+        - like_count
+        - variation
+      properties:
+        shop_id: { type: string, pattern: '^\d{1,40}$', example: '12345' }
+        item_id: { type: string, pattern: '^\d{1,40}$', example: '67890' }
+        rating_id: { type: string, pattern: '^\d{1,40}$', example: '987654321' }
+        rating_star: { type: integer, minimum: 1, maximum: 5, example: 5 }
+        comment: { type: string, maxLength: 5000, example: 'Đóng gói tốt, giao hàng nhanh' }
+        author_username: { type: string, maxLength: 255, example: 'buyer01' }
+        ctime: { type: integer, minimum: 1, description: 'Unix timestamp (giây)', example: 1700000000 }
+        has_media: { type: boolean, example: false }
+        like_count: { type: integer, minimum: 0, example: 2 }
+        variation: { type: string, maxLength: 255, nullable: true, example: 'Màu đen, Size L' }
+
+    IngestReviewsRequest:
+      type: object
+      additionalProperties: false
+      required: [reviews]
+      properties:
+        reviews:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ReviewInput'
+
+    IngestReviewsResponse:
+      type: object
+      required: [accepted, duplicated]
+      properties:
+        accepted: { type: integer, minimum: 0, example: 1 }
+        duplicated: { type: integer, minimum: 0, example: 0 }
+
+    ReviewItem:
+      type: object
+      description: Các trường trả về có thể thu gọn theo tham số `fields`
+      properties:
+        rating_id: { type: string, example: '987654321' }
+        rating_star: { type: integer, minimum: 1, maximum: 5, example: 5 }
+        comment: { type: string, example: 'Đóng gói tốt, giao hàng nhanh' }
+        author_username: { type: string, example: 'buyer01' }
+        ctime: { type: integer, description: 'Unix timestamp (giây)', example: 1700000000 }
+        has_media: { type: boolean, example: false }
+        like_count: { type: integer, example: 2 }
+        variation: { type: string, nullable: true, example: 'Màu đen, Size L' }
+
+    ReviewListResponse:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewItem'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Con trỏ `base64url` cho trang tiếp theo, hoặc `null` nếu hết dữ liệu
+
+    AnalysisQueuedResponse:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued], example: queued }
+
+    AnalysisResult:
+      type: object
+      required: [sentiment, fake_score, evidence]
+      properties:
+        sentiment: { type: string, example: positive }
+        fake_score: { type: number, minimum: 0, maximum: 1, example: 0 }
+        evidence:
+          type: array
+          items: { type: string }
+          description: Danh sách `rating_id` làm dẫn chứng
+
+    AnalysisDetailResponse:
+      type: object
+      required: [id, status, result]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, done, failed], example: done }
+        result:
+          allOf:
+            - $ref: '#/components/schemas/AnalysisResult'
+          nullable: true
+
+    ProblemDetails:
+      type: object
+      description: Chuẩn lỗi thống nhất RFC 9457 (`application/problem+json`)
+      required: [type, title, status, detail, instance]
+      properties:
+        type: { type: string, example: about:blank }
+        title: { type: string, example: Unprocessable Content }
+        status: { type: integer, example: 422 }
+        detail: { type: string, example: 'reviews: Too big: expected array to have <=50 items' }
+        instance: { type: string, example: /api/v1/reviews/ingest }
+        request_id: { type: string, example: 550e8400-e29b-41d4-a716-446655440000 }
+
+  responses:
+    BadRequest:
+      description: Tham số hoặc header không hợp lệ (ví dụ cursor/fields/Idempotency-Key sai định dạng)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Unauthorized:
+      description: Thiếu JWT, JWT hết hạn/không hợp lệ, hoặc sai thông tin đăng nhập
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Forbidden:
+      description: Không có quyền truy cập tài nguyên của người dùng khác
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    NotFound:
+      description: Không tìm thấy tài nguyên (`product` hoặc `analysis`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Conflict:
+      description: Xung đột dữ liệu (email đã tồn tại hoặc `Idempotency-Key` bị dùng lại với payload khác)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    UnprocessableContent:
+      description: Dữ liệu đầu vào không thỏa validation schema (Zod strict)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    TooManyRequests:
+      description: Vượt giới hạn tần suất gọi API (kèm header `Retry-After`)
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    ServiceUnavailable:
+      description: Dịch vụ phụ thuộc chưa sẵn sàng (DB/Redis hoặc Google OAuth chưa cấu hình)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
