@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { BadRequestException, Body, ConflictException, Controller, Get, Headers, HttpCode, Injectable, NotFoundException, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Headers, HttpCode, Inject, Injectable, NotFoundException, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { asc, desc, and, eq, lt, gt, or, sql, inArray } from 'drizzle-orm';
 import { Request, Response } from 'express';
@@ -107,7 +107,7 @@ export class ReviewsService {
 @Controller() @ApiTags('reviews', 'products') @ApiBearerAuth()
 @UseGuards(JwtGuard)
 export class ReviewsController {
-  constructor(private readonly service: ReviewsService) {}
+  constructor(@Inject(ReviewsService) private readonly service: ReviewsService) {}
   @Post('reviews/ingest') @HttpCode(202)
   @ApiBody({ schema: { type: 'object', required: ['reviews'], properties: { reviews: { type: 'array', maxItems: 50, items: { type: 'object', required: ['shop_id', 'item_id', 'rating_id', 'rating_star', 'comment', 'author_username', 'ctime', 'has_media', 'like_count', 'variation'], properties: { shop_id: { type: 'string' }, item_id: { type: 'string' }, rating_id: { type: 'string' }, rating_star: { type: 'integer' }, comment: { type: 'string', maxLength: 5000 }, author_username: { type: 'string' }, ctime: { type: 'integer' }, has_media: { type: 'boolean' }, like_count: { type: 'integer' }, variation: { type: 'string', nullable: true } } } } } } })
   @ApiResponse({ status: 202, description: 'Accepted and duplicate counts' })
