@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { ArgumentsHost, Catch, ExceptionFilter, GoneException, HttpException, Injectable, NestInterceptor, ExecutionContext, CallHandler, SetMetadata } from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, GoneException, HttpException, Inject, Injectable, NestInterceptor, ExecutionContext, CallHandler, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request, Response, NextFunction } from 'express';
 import { Observable } from 'rxjs';
@@ -44,7 +44,7 @@ type Deprecation = { sunsetDate: string; successor: string };
 export const Deprecated = (sunsetDate: string, successor: string) => SetMetadata('deprecated', { sunsetDate, successor } satisfies Deprecation);
 @Injectable()
 export class DeprecationInterceptor implements NestInterceptor {
-  constructor(private reflector: Reflector) {}
+  constructor(@Inject(Reflector) private reflector: Reflector) {}
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const config = this.reflector.get<Deprecation>('deprecated', context.getHandler());
     if (config) {
