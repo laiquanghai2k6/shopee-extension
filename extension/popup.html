@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đánh giá Shopee</title>
+    <style>
+      :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #28251f; background: #fff; }
+      * { box-sizing: border-box; }
+      body { width: 360px; margin: 0; font-size: 13px; }
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+      button:focus-visible, input:focus-visible { outline: 3px solid #ffb27b; outline-offset: 2px; }
+      [hidden] { display: none !important; }
+      .hero { padding: 22px 22px 18px; background: linear-gradient(135deg, #fff4e9 0%, #fffaf5 62%, #fff 100%); border-bottom: 1px solid #f5ede5; }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .mark { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 11px; background: #ee4d2d; color: white; box-shadow: 0 5px 11px #ee4d2d29; }
+      .brand-name { font-size: 13px; font-weight: 800; letter-spacing: -.02em; }
+      .brand-caption { margin-top: 2px; font-size: 10px; font-weight: 700; letter-spacing: .09em; color: #a86948; text-transform: uppercase; }
+      h1 { margin: 20px 0 5px; font-size: 21px; line-height: 1.2; letter-spacing: -.04em; }
+      .subhead { margin: 0; color: #7b7065; line-height: 1.5; }
+      main { padding: 18px 22px 16px; }
+      .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 10px; background: #f7f6f4; }
+      .tab { flex: 1; border: 0; border-radius: 7px; padding: 9px 8px; background: transparent; font-weight: 700; color: #80766e; }
+      .tab.active { background: white; color: #e44829; box-shadow: 0 1px 5px #32201414; }
+      label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+      input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #dedbd7; border-radius: 9px; background: white; color: #28251f; }
+      input::placeholder { color: #a9a29b; }
+      .field { margin-bottom: 13px; }
+      .primary { width: 100%; min-height: 41px; margin-top: 5px; padding: 10px 14px; border: 0; border-radius: 9px; background: #ee4d2d; color: white; font-weight: 750; box-shadow: 0 4px 10px #ee4d2d28; }
+      .primary:hover { background: #da4123; }
+      .primary:disabled { opacity: .65; cursor: wait; }
+      .hint { margin: 12px 0 0; color: #817970; font-size: 11px; line-height: 1.5; }
+      .account { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .connected { display: inline-flex; align-items: center; gap: 6px; color: #147c52; font-weight: 700; font-size: 11px; }
+      .connected::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1cb775; }
+      .text-button { border: 0; background: transparent; color: #817970; font-size: 11px; text-decoration: underline; text-underline-offset: 2px; }
+      .account-email { overflow: hidden; margin: 6px 0 17px; color: #756b63; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+      .stat { display: flex; align-items: center; justify-content: space-between; padding: 16px; border: 1px solid #f1e7dd; border-radius: 12px; background: #fffbf7; }
+      .stat-label { display: block; color: #73685e; font-size: 11px; }
+      .stat-value { display: block; margin-top: 3px; font-size: 26px; line-height: 1; font-weight: 800; color: #d84727; letter-spacing: -.05em; }
+      .stat-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; color: #e55131; background: #ffeadc; font-size: 19px; }
+      .product { margin: 16px 0 10px; color: #73685e; line-height: 1.45; }
+      .product strong { color: #393029; }
+      .result { margin-top: 15px; padding: 13px; border: 1px solid #eee7df; border-radius: 10px; background: #faf9f7; line-height: 1.55; }
+      .result-title { display: block; margin-bottom: 6px; color: #4b423b; font-weight: 750; }
+      .result p { margin: 0; color: #6d635b; }
+      .result ul { margin: 6px 0 0; padding-left: 17px; color: #6d635b; }
+      .error { margin: 11px 0 0; padding: 10px; border-radius: 8px; background: #fff1ee; color: #b63d28; line-height: 1.4; }
+      .guest { padding: 16px; border: 1px solid #f1e7dd; border-radius: 11px; background: #fffbf7; }
+      .guest strong { display: block; margin-bottom: 5px; font-size: 13px; }
+      .guest p { margin: 0; color: #756b63; line-height: 1.5; }
+      .guest .primary { margin-top: 14px; }
+      .back { width: 100%; margin-top: 12px; text-align: center; }
+      footer { padding: 12px 22px 16px; border-top: 1px solid #f2efea; color: #948a80; font-size: 11px; line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m12 2.5 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.1l6.3-.9L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+        <span><span class="brand-name">Review Shopee</span><span class="brand-caption" style="display:block">Tiện ích phân tích</span></span>
+      </div>
+      <h1>Hiểu đánh giá sản phẩm</h1>
+      <p class="subhead">Thu thập review và xem kết quả phân tích ngay tại đây.</p>
+    </header>
+    <main>
+      <section id="auth-section">
+        <div class="tabs" role="tablist" aria-label="Tài khoản">
+          <button id="tab-login" class="tab active" type="button" role="tab" aria-selected="true">Đăng nhập</button>
+          <button id="tab-register" class="tab" type="button" role="tab" aria-selected="false">Tạo tài khoản</button>
+        </div>
+        <form id="auth-form">
+          <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="ban@example.com" autocomplete="email" required></div>
+          <div class="field"><label for="password">Mật khẩu</label><input id="password" type="password" minlength="8" placeholder="Ít nhất 8 ký tự" autocomplete="current-password" required></div>
+          <button id="auth-submit" class="primary" type="submit">Đăng nhập</button>
+        </form>
+        <p id="auth-hint" class="hint">Dùng tài khoản của bạn để gửi review và xem phân tích.</p>
+        <button id="google-login" class="primary" type="button" style="background:#fff;color:#28251f;border:1px solid #dedbd7;box-shadow:none">Tiếp tục với Google</button>
+      </section>
+      <section id="dashboard" hidden>
+        <div class="account"><span class="connected">Đã đăng nhập</span><button id="logout" class="text-button" type="button">Đăng xuất</button></div>
+        <p id="account-email" class="account-email"></p>
+        <div class="stat"><span><span class="stat-label">Review đã gửi gần nhất</span><strong id="sent-count" class="stat-value">0</strong></span><span class="stat-icon" aria-hidden="true">★</span></div>
+        <p id="product" class="product">Mở trang sản phẩm rồi bấm “Lấy đánh giá”.</p>
+        <button id="analyse" class="primary" type="button" hidden>Phân tích sản phẩm này</button>
+        <div id="result" class="result" hidden aria-live="polite"></div>
+      </section>
+      <p id="error" class="error" role="alert" hidden></p>
+    </main>
+    <footer>Phiên Shopee dùng để lấy review; phân tích dùng API của dự án.</footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

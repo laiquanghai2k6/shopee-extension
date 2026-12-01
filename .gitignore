@@ -1,0 +1,10 @@
+node_modules/
+.npm-cache/
+dist/
+coverage/
+.env
+*.log
+received/
+extension/.env.local
+backend/.env.local
+

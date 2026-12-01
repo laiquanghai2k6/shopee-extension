@@ -1,0 +1,5 @@
+{
+  "name": "shopee-review-extension", "version": "1.0.0", "private": true,
+  "scripts": { "build": "node build.mjs", "lint": "tsc --noEmit" },
+  "devDependencies": { "@types/chrome": "^0.0.300", "typescript": "^5.9.0", "vite": "^7.0.0" }
+}
