@@ -142,8 +142,8 @@ paths:
             schema:
               $ref: '#/components/schemas/IngestReviewsRequest'
       responses:
-        '202':
-          description: Đã tiếp nhận batch review
+        '200':
+          description: Đã lưu xong batch review vào PostgreSQL
           headers:
             X-Request-Id: { $ref: '#/components/headers/XRequestId' }
             X-API-Version-Served: { $ref: '#/components/headers/XApiVersionServed' }

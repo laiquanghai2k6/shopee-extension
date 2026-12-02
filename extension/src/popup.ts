@@ -3,7 +3,13 @@ import type { ExtensionMessage } from './messages';
 type Analysis = {
   id?: string;
   status?: string;
-  result?: { sentiment: string; fake_score: number; evidence: string[] } | null;
+  result?: {
+    sentiment: string;
+    total: number;
+    skipped: number;
+    counts: { negative: number; neutral: number; positive: number };
+    evidence: { rating_id: string; label: string; comment: string }[];
+  } | null;
 };
 type Reply = { ok: boolean; error?: string; data?: Analysis };
 const $ = (id: string) => document.getElementById(id)!;
@@ -59,17 +65,36 @@ function renderResult(analysis: Analysis) {
     return;
   }
 
-  const sentiment = ({ positive: 'Tích cực', negative: 'Tiêu cực', mixed: 'Trung lập / hỗn hợp', unknown: 'Chưa đủ dữ liệu' } as Record<string, string>)[analysis.result.sentiment] ?? analysis.result.sentiment;
+  if (!analysis.result.counts) {
+    const old = document.createElement('p');
+    old.textContent = 'Kết quả cũ. Hãy phân tích lại để dùng model Shopee.';
+    panel.append(old);
+    return;
+  }
+  const sentiment = ({ positive: 'Tích cực', negative: 'Tiêu cực', neutral: 'Trung tính', mixed: 'Hỗn hợp', unknown: 'Chưa đủ dữ liệu' } as Record<string, string>)[analysis.result.sentiment] ?? analysis.result.sentiment;
   const summary = document.createElement('p');
-  summary.textContent = `Xu hướng: ${sentiment}`;
+  summary.textContent = `Xu hướng: ${sentiment} · ${analysis.result.total} review có nội dung`;
   panel.append(summary);
-  const detail = document.createElement('p');
-  detail.textContent = 'Điểm nghi vấn: dữ liệu mô phỏng, chưa có mô hình AI.';
-  panel.append(detail);
+  const counts = document.createElement('p');
+  counts.textContent = `Tích cực ${analysis.result.counts.positive} · Trung tính ${analysis.result.counts.neutral} · Tiêu cực ${analysis.result.counts.negative}`;
+  panel.append(counts);
+  if (analysis.result.skipped) {
+    const skipped = document.createElement('p');
+    skipped.textContent = `Bỏ qua ${analysis.result.skipped} review không có nội dung.`;
+    panel.append(skipped);
+  }
   if (analysis.result.evidence?.length) {
-    const evidence = document.createElement('p');
-    evidence.textContent = `Review tham chiếu: ${analysis.result.evidence.join(', ')}`;
-    panel.append(evidence);
+    const heading = document.createElement('strong');
+    heading.textContent = 'Review minh họa';
+    panel.append(heading);
+    const list = document.createElement('ul');
+    for (const review of analysis.result.evidence) {
+      const item = document.createElement('li');
+      const label = ({ positive: 'Tích cực', negative: 'Tiêu cực', neutral: 'Trung tính' } as Record<string, string>)[review.label] ?? review.label;
+      item.textContent = `${label}: “${review.comment}”`;
+      list.append(item);
+    }
+    panel.append(list);
   }
 }
 
@@ -85,8 +110,8 @@ async function refresh() {
     $('account-email').textContent = email ?? 'Tài khoản đã đăng nhập';
     $('sent-count').textContent = String(sentCount ?? 0);
     $('product').textContent = lastItemId
-      ? `Sản phẩm #${lastItemId} · ${sentCount ?? 0} review đã gửi`
-      : 'Mở trang sản phẩm rồi bấm “Lấy đánh giá”.';
+      ? `Sản phẩm #${lastItemId} · ${sentCount ?? 0} review đã gửi để phân tích`
+      : 'Mở trang sản phẩm rồi bấm “Phân tích sản phẩm”.';
     analyseButton.hidden = !lastItemId || !sentCount;
     $('result').hidden = !analysisId;
     if (analysisId) {

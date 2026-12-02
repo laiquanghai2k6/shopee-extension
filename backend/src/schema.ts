@@ -1,4 +1,5 @@
 import { pgTable, uuid, text, varchar, integer, boolean, timestamp, jsonb, uniqueIndex, index } from 'drizzle-orm/pg-core';
+import type { AiResult } from './analyses';
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -30,7 +31,7 @@ export const analyses = pgTable('analyses', {
   productId: uuid('product_id').notNull().references(() => products.id),
   ownerId: uuid('owner_id').notNull().references(() => users.id),
   status: varchar('status', { length: 20 }).notNull().default('queued'),
-  result: jsonb('result').$type<{ sentiment: string; fake_score: number; evidence: string[] }>(),
+  result: jsonb('result').$type<AiResult>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 export const idempotency = pgTable('idempotency_keys', {
