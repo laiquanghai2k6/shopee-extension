@@ -1,6 +1,8 @@
 services:
   postgres:
     image: postgres:17-alpine
+    ports:
+    - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_DB: reviews
       POSTGRES_USER: app
@@ -18,6 +20,19 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 20
+  ai-service:
+    build: ./ai-service
+    environment:
+      MODEL_DIR: /models/sentiment
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in .env}
+    volumes:
+      - ./ai-service/models/sentiment:/models/sentiment:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
   backend:
     build: ./backend
     image: shopee-review-api:local
@@ -30,7 +45,11 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       EXTENSION_ID: ${EXTENSION_ID:?Set EXTENSION_ID in .env}
+      COLLECTOR_EXTENSION_ID: ${COLLECTOR_EXTENSION_ID:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      RECEIVED_DIR: /app/received
+    volumes:
+      - ./received:/app/received
     command: ["sh", "-c", "node dist/migrate.js && node dist/main.js"]
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
@@ -51,9 +70,12 @@ services:
       PGUSER: app
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       REDIS_URL: redis://redis:6379
+      AI_SERVICE_URL: http://ai-service:9000/analyse
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in .env}
     command: ["node", "dist/worker.js"]
     depends_on:
       backend: { condition: service_healthy }
+      ai-service: { condition: service_healthy }
   prometheus:
     image: prom/prometheus:v3.2.1
     volumes:

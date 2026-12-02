@@ -1,3 +1,5 @@
+Current two-extension setup: docs/two-extensions.md. The single-extension instructions below describe an older flow.
+
 # Shopee Review Analyzer · Tuần 13
 
 Chrome extension MV3 lấy review từ Shopee bằng XHR ở `MAIN world`, gửi qua content script → service worker → NestJS API → PostgreSQL. Worker BullMQ phân tích bất đồng bộ. Mã XHR và các query parameters trong `extension/src/page.ts` giữ cùng hành vi với bản demo ban đầu.
@@ -23,6 +25,8 @@ Trong `chrome://extensions`, bật Developer mode → Load unpacked → chọn *
 
 API docs: `http://localhost:8000/docs`; readiness: `http://localhost:8000/readyz`; Prometheus: `http://localhost:9090`; Grafana: `http://localhost:3000`. Grafana cần thêm Prometheus data source tại `http://prometheus:9090` trong container.
 
+Chọn **Tất cả số sao** hoặc **1–5 sao** cạnh nút **Lấy đánh giá** trên trang sản phẩm. Extension lấy tối đa 200 review đầu tiên Shopee trả về cho bộ lọc đã chọn, rồi lưu bản JSON gốc tại `received/` ở thư mục gốc dự án; nút này không ghi review vào PostgreSQL. File lọc sao có hậu tố `1star_`, `2star_`, v.v. Docker Compose gắn thư mục này vào backend; không cần chạy `legacy/server.py`. Vì dữ liệu chỉ nằm trong file, tính năng **Phân tích sản phẩm này** tạm ẩn trong popup (API phân tích hiện đọc review từ database). Sau khi sửa source extension hoặc backend, chạy `docker compose up --build -d backend` và `npm run build` trong `extension/`, rồi bấm Reload cho tiện ích ở `chrome://extensions` và tải lại trang Shopee.
+
 ## Demo Tuần 13 (database thật)
 
 ```powershell
@@ -35,13 +39,12 @@ $headers = @{ Authorization = "Bearer $token"; 'Idempotency-Key' = [guid]::NewGu
 $review = @{ shop_id='12345'; item_id='67890'; rating_id="$(Get-Random -Minimum 100000000 -Maximum 999999999)"; rating_star=5; comment='Đóng gói tốt'; author_username='buyer'; ctime=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); has_media=$false; like_count=0; variation=$null }
 $batch = @{ reviews=@($review) } | ConvertTo-Json -Depth 5
 Invoke-RestMethod "$base/reviews/ingest" -Method Post -Headers $headers -ContentType 'application/json' -Body $batch
-Invoke-RestMethod "$base/products/67890/reviews?limit=1&rating_star=5" -Headers @{Authorization="Bearer $token"}
 $job = Invoke-WebRequest "$base/products/67890/analyses" -Method Post -Headers @{Authorization="Bearer $token"; 'Idempotency-Key'=[guid]::NewGuid().ToString()}
 $job.Headers.Location
 Invoke-RestMethod "http://localhost:8000$($job.Headers.Location)" -Headers @{Authorization="Bearer $token"}
 ```
 
-Ba thao tác liên quan: register → ingest → list → create/get analysis. Phân tích đầu tiên có thể là `queued`/`running`; gọi GET lại sau vài giây. Test âm: bỏ Authorization ở ingest → `401`; dùng token user khác GET analysis → `403`; batch 51 reviews → `422`; gửi quá 5 login/phút theo IP → `429` kèm `Retry-After`. Response lỗi là `application/problem+json`. `Idempotency-Key` hỗ trợ ingest và tạo analysis: cùng key, cùng payload trả cùng kết quả trong 24 giờ. Key được gắn với user; key cũ với payload khác trả `409`.
+Luồng chính: register → ingest (ghi xong, 200) → create analysis (202) → GET analysis đến khi hoàn tất. API liệt kê review chỉ phục vụ kiểm tra dữ liệu. Phân tích đầu tiên có thể là `queued`/`running`; gọi GET lại sau vài giây. Test âm: bỏ Authorization ở ingest → `401`; dùng token user khác GET analysis → `403`; batch 51 reviews → `422`; gửi quá 5 login/phút theo IP → `429` kèm `Retry-After`. Response lỗi là `application/problem+json`. `Idempotency-Key` hỗ trợ ingest và tạo analysis: cùng key, cùng payload trả cùng kết quả trong 24 giờ. Key được gắn với user; key cũ với payload khác trả `409`.
 
 ## API và vận hành
 
@@ -56,7 +59,7 @@ Ba thao tác liên quan: register → ingest → list → create/get analysis. P
 
 `X-API-Version-Served: 1` trên mọi response. `@Deprecated(sunsetDate, successor)` có sẵn cho endpoint cần ngừng hỗ trợ; khi áp dụng sẽ thêm `Sunset`, `Deprecation`, `Link`, sau sunset trả `410`. GET hỗ trợ `ETag`; danh sách cache riêng 30 giây, job đang chạy `no-store`. JWT đặt trong `chrome.storage.local`; không lưu mật khẩu. Nếu dùng host API khác localhost, đặt `VITE_API_BASE_URL` trong `extension/.env.local` rồi build để host permission được tạo đúng origin.
 
-Worker mặc định dùng `MockAiClient`: kết quả có `{sentiment, fake_score, evidence}`; `fake_score=0` là dữ liệu giả, không phải kết luận phát hiện review giả. Đặt `AI_SERVICE_URL` và `AI_SERVICE_TOKEN` cho worker để dùng `HttpAiClient` cùng contract. Chi tiết giới hạn và kế hoạch ở [báo cáo tuần 13](docs/week13-report.md).
+Worker hiện gọi model cảm xúc Shopee qua `ai-service`. Xem [hướng dẫn triển khai model](ai-service/README.md). Kết quả gồm phân bố cảm xúc và review minh họa; chưa có mô hình phát hiện review giả.
 
 ## Kiểm thử
 

@@ -36,7 +36,7 @@ async function sendBatch(batch: Review[]) {
       await sleep(Math.max((e.retryAfter ?? 0) * 1000, 500 * 2 ** attempt) + Math.random() * 300);
     }
   }
-  throw Error('Retry exhausted');
+  throw Error('Gửi review thất bại sau nhiều lần thử.');
 }
 async function handle(msg: ExtensionMessage, sender: chrome.runtime.MessageSender) {
   if (msg.type === 'LOGIN' || msg.type === 'REGISTER') { const data = await api(msg.type === 'LOGIN' ? '/auth/login' : '/auth/register', 'POST', { email: msg.email, password: msg.password }) as { access_token: string; user: { email: string } }; await saveAccount(data); return { ok: true }; }
@@ -56,13 +56,21 @@ async function handle(msg: ExtensionMessage, sender: chrome.runtime.MessageSende
   if (msg.type === 'ANALYSE') { await ensureSession(); const data = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST', undefined, crypto.randomUUID()); await chrome.storage.local.set({ analysisId: data.id }); return { ok: true, data }; }
   if (msg.type === 'GET_ANALYSIS') { await ensureSession(); return { ok: true, data: await api(`/analyses/${encodeURIComponent(msg.id)}`, 'GET') }; }
   if (msg.type === 'SEND_REVIEWS') {
-    if (!sender.url?.startsWith('https://shopee.vn/') || !/^\d+$/.test(msg.shopid) || !/^\d+$/.test(msg.itemid)) throw Error('Invalid sender');
+    if (!sender.url?.startsWith('https://shopee.vn/') || !/^\d+$/.test(msg.shopid) || !/^\d+$/.test(msg.itemid) ||
+      !Number.isInteger(msg.star) || msg.star < 0 || msg.star > 5) throw Error('Invalid sender or star filter');
     await ensureSession();
     const reviews = normalize(msg.shopid, msg.itemid, msg.ratings);
+    if (!reviews.length) throw Error('Sản phẩm không có review hợp lệ để phân tích.');
     await chrome.storage.local.set({ sentCount: 0, lastItemId: msg.itemid, analysisId: null });
     let sent = 0;
-    for (let offset = 0; offset < reviews.length; offset += 50) { const result = await sendBatch(reviews.slice(offset, offset + 50)); sent += result.accepted + result.duplicated; await chrome.storage.local.set({ sentCount: sent, lastItemId: msg.itemid }); }
-    return { ok: true, sent };
+    for (let offset = 0; offset < reviews.length; offset += 50) {
+      const result = await sendBatch(reviews.slice(offset, offset + 50));
+      sent += result.accepted + result.duplicated;
+      await chrome.storage.local.set({ sentCount: sent });
+    }
+    const analysis = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST', undefined, crypto.randomUUID()) as { id: string; status: string };
+    await chrome.storage.local.set({ analysisId: analysis.id });
+    return { ok: true, sent, analysisId: analysis.id };
   }
 }
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {
