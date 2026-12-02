@@ -1,17 +1,26 @@
 import { build, loadEnv } from 'vite';
 import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-await mkdir('dist', { recursive: true });
-for (const name of ['page', 'content', 'background', 'popup']) {
-  await build({ configFile: false, build: { emptyOutDir: false, outDir: 'dist', lib: { entry: resolve('src', `${name}.ts`), name: name.toUpperCase(), formats: ['iife'], fileName: () => `${name}.js` }, minify: false } });
-}
-await copyFile('manifest.json', 'dist/manifest.json');
-await copyFile('popup.html', 'dist/popup.html');
 const env = loadEnv('production', process.cwd(), 'VITE_');
 const origin = new URL(env.VITE_API_BASE_URL || 'http://localhost:8000').origin;
-const manifest = JSON.parse(await readFile('dist/manifest.json', 'utf8'));
-manifest.host_permissions = ['https://shopee.vn/*', `${origin}/*`];
-if (env.VITE_GOOGLE_CLIENT_ID && !env.VITE_GOOGLE_CLIENT_ID.startsWith('your-')) {
-  manifest.oauth2 = { client_id: env.VITE_GOOGLE_CLIENT_ID, scopes: ['openid', 'email'] };
+for (const variant of [
+  { root: '.', out: 'dist', channel: 'analyser', entries: ['page', 'content', 'background', 'popup'] },
+  { root: '../collector', out: '../collector/dist', channel: 'collector', entries: ['page', 'content', 'background'] },
+]) {
+  await mkdir(variant.out, { recursive: true });
+  for (const name of variant.entries) {
+    const entry = name === 'page' ? resolve('src/page.ts') : resolve(variant.root, 'src', `${name}.ts`);
+    await build({ configFile: false, define: { __SRA_CHANNEL__: JSON.stringify(variant.channel) },
+      build: { emptyOutDir: false, outDir: variant.out, lib: { entry, name: name.toUpperCase(), formats: ['iife'], fileName: () => `${name}.js` }, minify: false } });
+  }
+  await copyFile(resolve(variant.root, 'manifest.json'), resolve(variant.out, 'manifest.json'));
+  const manifest = JSON.parse(await readFile(resolve(variant.out, 'manifest.json'), 'utf8'));
+  manifest.host_permissions = ['https://shopee.vn/*', `${origin}/*`];
+  if (variant.channel === 'analyser') {
+    await copyFile('popup.html', resolve(variant.out, 'popup.html'));
+    if (env.VITE_GOOGLE_CLIENT_ID && !env.VITE_GOOGLE_CLIENT_ID.startsWith('your-')) {
+      manifest.oauth2 = { client_id: env.VITE_GOOGLE_CLIENT_ID, scopes: ['openid', 'email'] };
+    }
+  }
+  await writeFile(resolve(variant.out, 'manifest.json'), JSON.stringify(manifest, null, 2));
 }
-await writeFile('dist/manifest.json', JSON.stringify(manifest, null, 2));

@@ -7,4 +7,11 @@ coverage/
 received/
 extension/.env.local
 backend/.env.local
+__pycache__/
+ai-service/.venv/
+ai-service/data/clean/
+ai-service/models/sentiment/
 
+
+ai-service/models/
+*.pt

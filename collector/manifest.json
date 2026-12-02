@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Shopee Review Collector",
+  "version": "1.0.0",
+  "description": "Thu thập review phục vụ xây dựng bộ dữ liệu.",
+  "host_permissions": ["https://shopee.vn/*", "http://localhost:8000/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Shopee Review Collector" },
+  "content_scripts": [
+    { "matches": ["https://shopee.vn/*"], "js": ["page.js"], "world": "MAIN", "run_at": "document_idle" },
+    { "matches": ["https://shopee.vn/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ]
+}

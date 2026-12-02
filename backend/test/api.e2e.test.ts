@@ -39,8 +39,8 @@ describe('API end-to-end', () => {
     const review = (rating_id: string, ctime: number) => ({ shop_id: '123', item_id: itemId, rating_id, rating_star: 5, comment: 'good', author_username: 'buyer', ctime, has_media: false, like_count: 0, variation: null });
     const rows = [review(String(Date.now()) + '1', 1760000001), review(String(Date.now()) + '2', 1760000002)];
     await request(app.getHttpServer()).post('/api/v1/reviews/ingest').send({ reviews: rows }).expect(401);
-    await request(app.getHttpServer()).post('/api/v1/reviews/ingest').set('Authorization', `Bearer ${token}`).send({ reviews: [rows[0], rows[0]] }).expect(202).expect(r => expect(r.body).toEqual({ accepted: 1, duplicated: 1 }));
-    await request(app.getHttpServer()).post('/api/v1/reviews/ingest').set('Authorization', `Bearer ${token}`).send({ reviews: rows }).expect(202).expect(r => expect(r.body).toEqual({ accepted: 1, duplicated: 1 }));
+    await request(app.getHttpServer()).post('/api/v1/reviews/ingest').set('Authorization', `Bearer ${token}`).send({ reviews: [rows[0], rows[0]] }).expect(200).expect(r => expect(r.body).toEqual({ accepted: 1, duplicated: 1 }));
+    await request(app.getHttpServer()).post('/api/v1/reviews/ingest').set('Authorization', `Bearer ${token}`).send({ reviews: rows }).expect(200).expect(r => expect(r.body).toEqual({ accepted: 1, duplicated: 1 }));
     const first = await request(app.getHttpServer()).get(`/api/v1/products/${itemId}/reviews?limit=1&fields=rating_id,comment`).set('Authorization', `Bearer ${token}`).expect(200);
     expect(first.body.data).toHaveLength(1); expect(first.body.next_cursor).toBeTruthy();
     expect(Object.keys(first.body.data[0])).toEqual(['rating_id', 'comment']);
