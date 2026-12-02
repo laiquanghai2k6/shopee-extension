@@ -56,7 +56,7 @@ export class ReviewsService {
         authorUsername: r.author_username, ctime: new Date(r.ctime * 1000), hasMedia: r.has_media,
         likeCount: r.like_count, variation: r.variation,
       }).onConflictDoUpdate({ target: reviews.ratingId, set: { productId: product.id, ratingStar: r.rating_star, comment: r.comment, authorUsername: r.author_username, ctime: new Date(r.ctime * 1000), hasMedia: r.has_media, likeCount: r.like_count, variation: r.variation } });
-      return { status: 202, body: { accepted: unique.length - existingSet.size, duplicated: data.reviews.length - unique.length + existingSet.size } };
+      return { status: 200, body: { accepted: unique.length - existingSet.size, duplicated: data.reviews.length - unique.length + existingSet.size } };
     }));
   }
 
@@ -108,9 +108,9 @@ export class ReviewsService {
 @UseGuards(JwtGuard)
 export class ReviewsController {
   constructor(@Inject(ReviewsService) private readonly service: ReviewsService) {}
-  @Post('reviews/ingest') @HttpCode(202)
+  @Post('reviews/ingest') @HttpCode(200)
   @ApiBody({ schema: { type: 'object', required: ['reviews'], properties: { reviews: { type: 'array', maxItems: 50, items: { type: 'object', required: ['shop_id', 'item_id', 'rating_id', 'rating_star', 'comment', 'author_username', 'ctime', 'has_media', 'like_count', 'variation'], properties: { shop_id: { type: 'string' }, item_id: { type: 'string' }, rating_id: { type: 'string' }, rating_star: { type: 'integer' }, comment: { type: 'string', maxLength: 5000 }, author_username: { type: 'string' }, ctime: { type: 'integer' }, has_media: { type: 'boolean' }, like_count: { type: 'integer' }, variation: { type: 'string', nullable: true } } } } } } })
-  @ApiResponse({ status: 202, description: 'Accepted and duplicate counts' })
+  @ApiResponse({ status: 200, description: 'Persisted and duplicate counts' })
   async ingest(@Req() req: AuthRequest, @Res({ passthrough: true }) res: Response, @Body() body: unknown, @Headers('idempotency-key') key?: string) {
     await enforceRate(`ingest:${req.userId}`, 60, 60, res);
     return (await this.service.ingest(req.userId, body, key)).body;
