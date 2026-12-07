@@ -46,6 +46,8 @@
       .result-title { display: block; margin-bottom: 6px; color: #4b423b; font-weight: 750; }
       .result p { margin: 0; color: #6d635b; }
       .result ul { margin: 6px 0 0; padding-left: 17px; color: #6d635b; }
+      .answer { margin-top: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+      #chat div[role="status"] { max-height: 250px; overflow: auto; }
       .error { margin: 11px 0 0; padding: 10px; border-radius: 8px; background: #fff1ee; color: #b63d28; line-height: 1.4; }
       .guest { padding: 16px; border: 1px solid #f1e7dd; border-radius: 11px; background: #fffbf7; }
       .guest strong { display: block; margin-bottom: 5px; font-size: 13px; }
@@ -84,6 +86,16 @@
         <div class="stat"><span><span class="stat-label">Review đã gửi gần nhất</span><strong id="sent-count" class="stat-value">0</strong></span><span class="stat-icon" aria-hidden="true">★</span></div>
         <p id="product" class="product">Mở trang sản phẩm rồi bấm "Phân tích sản phẩm".</p>
         <button id="analyse" class="primary" type="button" hidden>Phân tích sản phẩm này</button>
+        <section id="chat" class="result" hidden aria-labelledby="chat-heading">
+          <strong id="chat-heading" class="result-title">Hỏi về review</strong>
+          <p id="chat-unavailable" hidden>Hãy phân tích lại sản phẩm để bật hỏi đáp.</p>
+          <form id="chat-form" hidden>
+            <label for="chat-question">Câu hỏi về mẫu review này</label>
+            <input id="chat-question" placeholder="Ví dụ: Đóng gói có chắc không?" maxlength="300" autocomplete="off" required>
+            <button id="chat-submit" class="primary" type="submit">Hỏi</button>
+          </form>
+          <div id="chat-output" role="status" aria-live="polite"></div>
+        </section>
         <div id="result" class="result" hidden aria-live="polite"></div>
       </section>
       <p id="error" class="error" role="alert" hidden></p>

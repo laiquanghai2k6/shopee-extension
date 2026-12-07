@@ -10,6 +10,7 @@ import { analyses, idempotency, products, reviews } from './schema';
 import { enforceRate } from './platform';
 import { Queue } from 'bullmq';
 import { redis } from './platform';
+import { ANALYSIS_REVIEW_LIMIT, type AnalysisJob } from './analysis-input';
 
 const id = z.string().regex(/^\d{1,40}$/);
 export const reviewDto = z.strictObject({
@@ -20,7 +21,11 @@ export const reviewDto = z.strictObject({
 const ingestDto = z.strictObject({ reviews: z.array(reviewDto).min(1).max(50) }).superRefine((value, ctx) => {
   if (value.reviews.some(r => r.item_id !== value.reviews[0].item_id || r.shop_id !== value.reviews[0].shop_id)) ctx.addIssue({ code: 'custom', message: 'All reviews must belong to the same product' });
 });
-export const queue = new Queue('analyses', { connection: redis });
+const analysisInput = z.strictObject({
+  rating_ids: z.array(id).min(1).max(ANALYSIS_REVIEW_LIMIT).optional(),
+  product_title: z.string().trim().min(1).max(500).optional(),
+});
+export const queue = new Queue<AnalysisJob>('analyses', { connection: redis });
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function runIdempotent<T>(tx: Tx, userId: string, key: string | undefined, payload: unknown, work: () => Promise<{ status: number; body: T; location?: string }>) {
@@ -90,16 +95,23 @@ export class ReviewsService {
     return { data, next_cursor };
   }
 
-  async createAnalysis(userId: string, itemId: string, key: string | undefined) {
+  async createAnalysis(userId: string, itemId: string, key: string | undefined, body?: unknown) {
     parse(id, itemId);
+    const { rating_ids, product_title: productTitle } = parse(analysisInput, body === undefined ? {} : body);
+    const ratingIds = rating_ids && [...new Set(rating_ids)].sort();
     const [product] = await db.select().from(products).where(eq(products.itemId, itemId));
     if (!product) throw new NotFoundException('Product not found');
-    const created = await db.transaction(async tx => runIdempotent(tx, userId, key, { itemId }, async () => {
+    const created = await db.transaction(async tx => runIdempotent(tx, userId, key, { itemId, ratingIds, productTitle }, async () => {
+      if (ratingIds) {
+        const found = await tx.select({ id: reviews.ratingId }).from(reviews)
+          .where(and(eq(reviews.productId, product.id), inArray(reviews.ratingId, ratingIds)));
+        if (found.length !== ratingIds.length) throw new BadRequestException('Danh sách có review chưa lưu hoặc thuộc sản phẩm khác.');
+      }
       const [analysis] = await tx.insert(analyses).values({ productId: product.id, ownerId: userId }).returning();
       return { status: 202, body: { id: analysis.id, status: 'queued' }, location: `/api/v1/analyses/${analysis.id}` };
     }));
     // jobId ensures idempotent replay does not enqueue a second job
-    await queue.add('analyse', { analysisId: created.body.id }, { jobId: created.body.id, attempts: 3, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: { age: 86400 } });
+    await queue.add('analyse', { analysisId: created.body.id, ratingIds, productTitle }, { jobId: created.body.id, attempts: 3, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: { age: 86400 } });
     return created;
   }
 }
@@ -125,9 +137,13 @@ export class ReviewsController {
     return result;
   }
   @Post('products/:itemId/analyses') @HttpCode(202)
+  @ApiBody({ required: false, schema: { type: 'object', properties: {
+    rating_ids: { type: 'array', minItems: 1, maxItems: ANALYSIS_REVIEW_LIMIT, items: { type: 'string' } },
+    product_title: { type: 'string', minLength: 1, maxLength: 500 },
+  } } })
   @ApiResponse({ status: 202, description: 'Queued analysis; Location header points to status' })
-  async analyse(@Param('itemId') itemId: string, @Req() req: AuthRequest, @Res({ passthrough: true }) res: Response, @Headers('idempotency-key') key?: string) {
-    const result = await this.service.createAnalysis(req.userId, itemId, key);
+  async analyse(@Param('itemId') itemId: string, @Req() req: AuthRequest, @Res({ passthrough: true }) res: Response, @Body() body: unknown, @Headers('idempotency-key') key?: string) {
+    const result = await this.service.createAnalysis(req.userId, itemId, key, body);
     res.setHeader('Location', result.location!);
     return result.body;
   }
