@@ -2,7 +2,7 @@
 
 ## Dùng model thật trong extension
 
-Sau khi `train_sentiment.py` tạo `models/sentiment/model.safetensors` và `dataset.json`, chạy từ thư mục gốc:
+Sau khi `train_sentiment.py` tạo `models/sentiment-17427/model.safetensors` và `dataset.json`, chạy từ thư mục gốc:
 
 ```powershell
 docker compose up --build -d ai-service backend worker
@@ -10,15 +10,15 @@ cd extension
 npm run build
 ```
 
-Reload `extension/dist` trong `chrome://extensions`, tải lại trang Shopee, đăng nhập trong popup và bấm **Phân tích sản phẩm**. Extension gửi tối đa 200 review vào PostgreSQL; worker gọi `ai-service` nội bộ để phân loại văn bản, rồi popup tự tải kết quả. `AI_SERVICE_TOKEN` trong `.env` được dùng giữa worker và service; không cần đưa token vào extension. Lệnh `docker compose ps` cho biết service có healthy hay không; xem lỗi qua `docker compose logs -f ai-service worker`.
+Reload `extension/dist` trong `chrome://extensions`, tải lại trang Shopee, đăng nhập trong popup và bấm **Phân tích sản phẩm**. Extension gửi tối đa 500 review vào PostgreSQL theo lô tối đa 50. Sau đó worker gửi đúng tập review của lượt này đến `ai-service`. AI phân tích cảm xúc trên các review có chữ và đếm số sao trên toàn bộ mẫu. `AI_SERVICE_TOKEN` trong `.env` xác thực yêu cầu giữa worker và service. Xem trạng thái bằng `docker compose ps` và log bằng `docker compose logs -f ai-service worker`.
 
-Kết quả hiện là phân bố **cảm xúc của review**, không kết luận review giả và chưa có tính năng hỏi đáp. Lượt phân tích cũ từng được tạo bởi mock cần bấm phân tích lại.
+Kết quả gồm phân bố **cảm xúc của review** và có thể dùng để hỏi đáp trên mẫu đã phân tích. Lượt phân tích cũ cần bấm phân tích lại để có mẫu cho phần hỏi đáp.
 
 Nếu train lại model, khởi động lại service để nạp checkpoint mới: `docker compose restart ai-service`.
 
 ## Dữ liệu huấn luyện
 
-Nguồn dữ liệu huấn luyện cảm xúc mặc định là `data/clean/shopee.jsonl`. Script **không tải bộ ViSFD**. Tạo/cập nhật file này từ các JSON mà collector lưu trong `received/`:
+Nguồn dữ liệu huấn luyện cảm xúc là `data/clean/shopee.jsonl`. Tạo/cập nhật file này từ các JSON mà collector lưu trong `received/`:
 
 ```powershell
 python ai-service/scripts/prepare_shopee.py
@@ -26,12 +26,78 @@ python ai-service/scripts/train_sentiment.py
 python ai-service/scripts/eval_sentiment.py
 ```
 
-Có thể chạy lệnh từ thư mục gốc. Nhãn yếu suy từ số sao: 1–2 = tiêu cực (0), 3 = trung tính (1), 4–5 = tích cực (2). Script chia phân tầng 80% train, 10% validation, 10% test với seed 42; class weights chỉ tính từ train. Kết quả được ghi vào `ai-service/models/sentiment/`, kèm `dataset.json` chứa SHA-256 của file đầu vào. Nếu file Shopee thay đổi, hãy train lại trước khi đánh giá.
+Có thể chạy lệnh từ thư mục gốc. Nhãn yếu suy từ số sao: 1–2 = tiêu cực (0), 3 = trung tính (1), 4–5 = tích cực (2). Script chia phân tầng 80% train, 10% validation, 10% test với seed 42; class weights chỉ tính từ train. Kết quả được ghi vào `ai-service/models/sentiment-17427/`, đúng thư mục Compose đang nạp, kèm `dataset.json` chứa SHA-256 của file đầu vào. Nếu file Shopee thay đổi, hãy train lại trước khi đánh giá.
 
-Model dùng checkpoint nền `xlm-roberta-base` của Transformers; checkpoint nền có thể được tải từ model hub nếu chưa có trong cache. **Dữ liệu fine-tune chỉ lấy từ file Shopee cục bộ.** Model đã có sẵn trong `models/sentiment/` từ lượt huấn luyện trước không tự chuyển thành model Shopee; phải chạy `train_sentiment.py` để thay thế.
+Model dùng checkpoint nền `xlm-roberta-base` của Transformers; checkpoint nền có thể được tải từ model hub nếu chưa có trong cache. **Dữ liệu fine-tune chỉ lấy từ file Shopee cục bộ.** Chạy `train_sentiment.py` để cập nhật checkpoint từ dữ liệu Shopee mới.
 
-File Shopee hiện chỉ có `text`, `stars`, `label` và ID sản phẩm/review, **không có nhãn `aspects`**. `train_aspects.py` sẽ dừng với thông báo rõ ràng; cần gán nhãn khía cạnh cho review Shopee trước khi dùng nó. Model khía cạnh cũ trong `models/aspect/` không phải model đã train trên Shopee.
+## Phân tích theo khía cạnh
 
-Lưu ý về đánh giá: bộ dữ liệu hiện có review của một sản phẩm. Test chia theo review nên chỉ đo khả năng trên review khác của **sản phẩm đó**, không chứng minh model tổng quát tốt trên sản phẩm khác. Nhãn suy từ số sao cũng có thể lệch với ý nghĩa của câu viết.
+Hai CSV trong `data/annotations/` cung cấp 600 mẫu huấn luyện và 300 mẫu test cho giá, chất lượng, giao hàng, đóng gói và shop. Validation lấy từ các sản phẩm trong tập train. Tập test chỉ dùng để chấm kết quả, gồm các review khác từ những sản phẩm đã có trong dữ liệu train.
+
+```powershell
+python ai-service/scripts/train_aspects.py
+python ai-service/scripts/train_aspects.py --model transformer
+```
+
+Lệnh đầu huấn luyện baseline Naive Bayes trên đặc trưng TF-IDF và chọn ngưỡng phát hiện khía cạnh theo validation. Lệnh này chỉ cần thư viện chuẩn Python. Lệnh thứ hai dùng môi trường Python đã chạy đánh giá sentiment để fine-tune tầng encoder cuối và các đầu phân loại khía cạnh từ checkpoint sentiment cục bộ. Hai lệnh in F1 phát hiện lượt đề cập và macro-F1 cảm xúc theo từng khía cạnh, đồng thời ghi chi tiết vào `ai-service/models/aspects/*-metrics.json`. Macro-F1 cảm xúc lấy trung bình các nhãn cảm xúc có mẫu trong tập đánh giá, tính cả lượt đề cập bị bỏ sót và dự đoán nhầm.
+
+Docker Compose mặc định dùng `baseline.json`. Sau khi có `transformer.safetensors`, đặt `ASPECT_MODEL=transformer` trong `.env` để chọn checkpoint Transformer. Chạy `docker compose up --build -d ai-service backend worker`, build hoặc reload extension và tạo lượt phân tích mới. Popup hiển thị số review tích cực, trung tính và tiêu cực kèm ví dụ theo từng khía cạnh. Cảnh báo review đáng ngờ hiện dùng luật, với các lý do đi kèm từng ví dụ.
+
+## Xếp hạng review cần kiểm tra
+
+```powershell
+python ai-service/scripts/train_review_risk.py train
+python ai-service/scripts/train_review_risk.py export
+```
+
+Script train từ các bản thu trong `received/` và chia train, validation, test theo sản phẩm. Hồi quy logistic dùng nhãn yếu, tín hiệu nội dung trùng hoặc gần trùng, độ dài, nhịp đăng cùng các đặc trưng số và biểu diễn văn bản bằng hashing. Khi đã cài LightGBM trong môi trường train, dùng `train --model lightgbm` để thay mô hình. Cả hai xuất `models/review-risk/model.json` để AI service đọc trực tiếp. `weak-metrics.json` đo mức khớp với nhãn tạo từ luật. Dữ liệu hiện có hỗ trợ đánh giá dấu hiệu cần kiểm tra. Việc xác minh review giả cần bằng chứng độc lập.
+
+File `data/annotations/shopee_review_risk_test.csv` dành cho người đánh giá. Chỉ điền cột `label`. Dùng `suspicious` khi nội dung hoặc các cột ngữ cảnh cho thấy dấu hiệu đáng kiểm tra, `no_clear_signal` khi chưa thấy dấu hiệu rõ và `uncertain` khi thiếu ngữ cảnh để quyết định. `burst` đếm các review trong khoảng hai phút mỗi phía, gồm cả review đang xem. `peer` là nội dung gần nhất nếu có độ giống cao. Cùng thời điểm hoặc câu ngắn có thể xuất hiện tự nhiên. Sau khi điền, chạy `python ai-service/scripts/train_review_risk.py evaluate`. Báo cáo tách mẫu ngẫu nhiên và mẫu lấy thêm theo dấu hiệu, đồng thời so mô hình với luật dựa trên cùng tín hiệu.
+
+Sau khi có `model.json`, chạy `docker compose up --build -d ai-service backend worker`, build và reload extension rồi tạo phân tích mới. Popup hiển thị số review được ưu tiên kiểm tra, điểm xếp hạng và lý do.
+
+Lưu ý về đánh giá: dữ liệu hiện có 17.427 review từ 18 sản phẩm. Test chia ngẫu nhiên theo review, nên cùng sản phẩm có thể xuất hiện ở cả train và test. Điểm số trên test chưa chứng minh model tổng quát tốt trên sản phẩm chưa từng gặp. Nhãn suy từ số sao cũng có thể lệch với ý nghĩa của câu viết; dùng tập gán nhãn tay để kiểm tra sai lệch này.
 
 Nếu `.venv` không chạy vì Python gốc đã bị gỡ, cài Python rồi tạo lại virtualenv và cài các gói `torch`, `transformers`, `datasets`, `accelerate`, `numpy`, `scikit-learn`. Không xóa môi trường cũ khi còn cần kiểm tra gói đã cài.
+
+## Hỏi đáp trên review
+
+Từ thư mục dự án, chạy:
+
+```powershell
+docker compose up -d --build ai-service backend worker
+npm.cmd --prefix extension run build
+```
+
+Reload extension trong `chrome://extensions`, tải lại trang Shopee, bấm **Phân tích sản phẩm** rồi mở popup và thử **Hỏi về review**. Ví dụ “Đóng gói có chắc không?” hoặc “Tóm tắt review”.
+
+BullMQ tiếp tục chạy phân tích bất đồng bộ qua `POST /analyse`. FastAPI trả kết quả và mẫu review hợp lệ để worker ghi vào bản ghi phân tích trong PostgreSQL. API `POST /api/v1/analyses/{id}/chat` kiểm tra JWT và quyền sở hữu trước khi gửi `question`, mẫu review và thống kê đã lưu sang `POST /chat` nội bộ. Mỗi câu hỏi dùng nội dung câu hỏi hiện tại.
+
+AI service tái sử dụng embedding `multilingual-e5-small`. Mỗi mẫu review có một index FAISS trong bộ nhớ, dùng lại giữa các câu hỏi và xây lại khi cần. Khi chưa có index hoặc khi encoder bận, service tìm theo từ khóa. Hỏi đáp mặc định trả thống kê hoặc tối đa bốn trích đoạn, kèm mã review. Nếu Ollama thiếu model, bận, hết thời gian hoặc trả mã review ngoài tập dẫn chứng, service vẫn trả trích đoạn. Ngưỡng cosine E5 là 0,85 và cần đo trên bộ câu hỏi gán tay khi đánh giá chất lượng truy xuất.
+
+### Fine-tune Qwen bằng QLoRA
+
+Chạy từ thư mục gốc. Dùng môi trường Python riêng có PyTorch CUDA trên RTX 3050 hoặc trên máy GPU Linux/T4. Với VRAM 4 GB, chạy thử một bước ở 512 token trước.
+
+```powershell
+python ai-service/scripts/prepare_chat_data.py
+python -m pip install -r ai-service/requirements-chat-train.txt
+python ai-service/scripts/train_chat_qlora.py --data ai-service/data/clean/chat --output ai-service/models/chat-qwen25-smoke --max-length 512 --max-steps 1
+python ai-service/scripts/train_chat_qlora.py --data ai-service/data/clean/chat --output ai-service/models/chat-qwen25 --max-length 768
+```
+
+Nếu bước thử 1.5B hết VRAM, dùng lại `--max-length 512` khi train đầy đủ, hoặc chạy cả hai lệnh với `--base Qwen/Qwen2.5-0.5B-Instruct`. Thư mục `data/clean/chat` có `train.jsonl` và `validation.jsonl`, chia theo sản phẩm. Các mẫu do template tạo để dạy cách trích dẫn và cách báo thiếu bằng chứng. `eval_results.json` đo loss trên tập validation theo template. Để đo chất lượng trả lời thực tế, dùng câu hỏi gán tay và chấm mức độ câu trả lời được review trích dẫn hỗ trợ.
+
+### Chạy adapter qua Ollama trên máy Windows
+
+Sau khi train xong, merge adapter trên CPU và dùng `convert_hf_to_gguf.py` cùng `llama-quantize` từ bản cài llama.cpp:
+
+```powershell
+python ai-service/scripts/merge_chat_adapter.py --adapter ai-service/models/chat-qwen25 --output ai-service/models/chat-qwen25-merged
+python path/to/llama.cpp/convert_hf_to_gguf.py ai-service/models/chat-qwen25-merged --outfile ai-service/models/chat-qwen25-f16.gguf --outtype f16
+llama-quantize ai-service/models/chat-qwen25-f16.gguf ai-service/models/chat-qwen25-q4.gguf Q4_K_M
+"FROM ./chat-qwen25-q4.gguf" | Set-Content -Encoding ascii ai-service/models/Chat.Modelfile
+ollama create shopee-review-qwen -f ai-service/models/Chat.Modelfile
+```
+
+Thêm `CHAT_OLLAMA_MODEL=shopee-review-qwen` vào `.env` rồi chạy `docker compose up -d ai-service`. Compose gọi Ollama trên máy host tại `http://host.docker.internal:11434`. Nếu container không kết nối được, đặt `OLLAMA_HOST=0.0.0.0:11434` trong môi trường Windows của Ollama, khởi động lại tiến trình và giới hạn cổng bằng tường lửa máy nếu cần. Review được Ollama xử lý trên máy host.

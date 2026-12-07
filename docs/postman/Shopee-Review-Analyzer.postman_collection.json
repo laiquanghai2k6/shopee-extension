@@ -1,0 +1,1100 @@
+{
+  "info": {
+    "_postman_id": "daecf8d1-2000-4f74-929f-9b7c03645ff1",
+    "name": "Shopee Review Analyzer - API Tests",
+    "description": "Chạy folder 00 rồi 01 theo thứ tự. Folder 02, 03 và 04 là kiểm tra phụ trợ. Không lưu mật khẩu/token thật vào file khi chia sẻ.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Kiểm tra dịch vụ",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/livez",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "livez"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Readiness (DB + Redis)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/readyz",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readyz"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prometheus metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/metrics",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metrics"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"metrics có nội dung\", () => pm.expect(pm.response.text()).to.include(\"http_requests_total\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Luồng chính: chạy theo thứ tự",
+      "item": [
+        {
+          "name": "1. Đăng ký và tạo dữ liệu mẫu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{test_email}}\",\"password\":\"{{test_password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = String(Date.now()) + String(Math.floor(Math.random() * 900) + 100);",
+                  "pm.collectionVariables.set(\"test_email\", \"postman-\" + id + \"@example.com\");",
+                  "pm.collectionVariables.set(\"item_id\", id);",
+                  "pm.collectionVariables.set(\"rating_id\", id);",
+                  "pm.collectionVariables.set(\"shop_id\", \"12345\");",
+                  "pm.collectionVariables.set(\"ingest_key\", \"ingest-\" + id);",
+                  "pm.collectionVariables.set(\"analysis_key\", \"analysis-\" + id);",
+                  "pm.collectionVariables.unset(\"access_token\"); pm.collectionVariables.unset(\"analysis_id\");",
+                  "const review = {shop_id:\"12345\", item_id:id, rating_id:id, rating_star:5, comment:\"Sản phẩm dùng tốt, đóng gói cẩn thận\", author_username:\"postman_user\", ctime:Math.floor(Date.now()/1000), has_media:false, like_count:0, variation:null};",
+                  "pm.collectionVariables.set(\"ingest_body\", JSON.stringify({reviews:[review]}));",
+                  "pm.collectionVariables.set(\"conflict_body\", JSON.stringify({reviews:[{...review, comment:\"Nội dung khác với cùng Idempotency-Key\"}]}));",
+                  "pm.collectionVariables.set(\"too_many_body\", JSON.stringify({reviews:Array.from({length:51}, (_,i)=>({...review, rating_id:String(Number(id)+i)}))}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"JSON hợp lệ\", () => { pm.response.json(); });",
+                  "var responseBody = pm.response.json(); pm.test(\"Có JWT và user\", () => { pm.expect(responseBody.access_token).to.be.a(\"string\"); pm.expect(responseBody.user.email).to.eql(pm.collectionVariables.get(\"test_email\")); });",
+                  "if (responseBody.access_token) pm.collectionVariables.set(\"access_token\", responseBody.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Đăng nhập email / mật khẩu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{test_email}}\",\"password\":\"{{test_password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var responseBody=pm.response.json(); pm.test(\"Có JWT\", () => pm.expect(responseBody.access_token).to.be.a(\"string\")); if(responseBody.access_token) pm.collectionVariables.set(\"access_token\",responseBody.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Ghi một batch review (đã lưu DB)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{ingest_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/ingest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "ingest"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{ingest_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "200 OK nghĩa là batch đã được ghi vào PostgreSQL, không phải đang chờ lưu."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var responseBody=pm.response.json(); pm.test(\"Có số lượng review\", () => { pm.expect(responseBody.accepted).to.be.a(\"number\"); pm.expect(responseBody.duplicated).to.be.a(\"number\"); pm.expect(responseBody.accepted+responseBody.duplicated).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Tạo analysis job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{analysis_key}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/{{item_id}}/analyses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{item_id}}",
+                "analyses"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "202 Accepted cho job phân tích bất đồng bộ. Worker đọc review từ DB và gọi AI."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "var responseBody=pm.response.json(); pm.test(\"Có id và Location\", () => { pm.expect(responseBody.id).to.be.a(\"string\"); pm.expect(pm.response.headers.get(\"Location\")).to.include(responseBody.id); }); if(responseBody.id) pm.collectionVariables.set(\"analysis_id\",responseBody.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Xem trạng thái / kết quả (gọi lại đến done)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/analyses/{{analysis_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "analyses",
+                "{{analysis_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Job có thể ở queued/running. Gọi lại request này sau vài giây cho đến done hoặc failed."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var responseBody=pm.response.json(); pm.test(\"Trạng thái hợp lệ\", () => pm.expect(responseBody.status).to.be.oneOf([\"queued\",\"running\",\"done\",\"failed\"]));",
+                  "if(responseBody.status===\"done\") pm.test(\"Kết quả cảm xúc\", () => { pm.expect(responseBody.result).to.have.all.keys(\"sentiment\",\"total\",\"skipped\",\"counts\",\"evidence\"); pm.expect(responseBody.result.counts).to.have.all.keys(\"negative\",\"neutral\",\"positive\"); });",
+                  "console.log(\"analysis status:\",responseBody.status,responseBody.result || \"Chưa có kết quả; bấm Send lại sau vài giây\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Kiểm tra API phụ trợ",
+      "item": [
+        {
+          "name": "Liệt kê review đã lưu (ngoài luồng extension)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/{{item_id}}/reviews?limit=20&sort=newest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{item_id}}",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "newest"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Endpoint kỹ thuật; extension hiện không hiển thị danh sách review."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "var responseBody=pm.response.json(); pm.test(\"Có mảng data\", () => pm.expect(responseBody.data).to.be.an(\"array\"));",
+                  "var etag=pm.response.headers.get(\"ETag\"); if(etag) pm.collectionVariables.set(\"reviews_etag\",etag);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kiểm tra ETag của danh sách (304)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "If-None-Match",
+                "value": "{{reviews_etag}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/{{item_id}}/reviews?limit=20&sort=newest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{item_id}}",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "newest"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Chạy sau request liệt kê ở trên, cùng query và dữ liệu chưa thay đổi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 304\", () => pm.response.to.have.status(304));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi lại ingest cùng key và payload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{ingest_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/ingest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "ingest"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{ingest_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Giữ response lần đầu\", () => pm.expect(pm.response.json().accepted+pm.response.json().duplicated).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gửi lại tạo job cùng key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{analysis_key}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/{{item_id}}/analyses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{item_id}}",
+                "analyses"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"Giữ cùng analysis ID\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"analysis_id\")));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Trường hợp lỗi",
+      "item": [
+        {
+          "name": "Thiếu token khi ingest → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/ingest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "ingest"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{ingest_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Lỗi theo Problem Details\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sai mật khẩu → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{test_email}}\",\"password\":\"wrong-password-123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Lỗi theo Problem Details\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batch 51 review → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/ingest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "ingest"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{too_many_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Lỗi theo Problem Details\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tái dùng key với payload khác → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{ingest_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/ingest",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "ingest"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{conflict_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Lỗi theo Problem Details\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng ký tài khoản thứ hai để thử 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{other_email}}\",\"password\":\"{{test_password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"other_email\", \"other-\"+Date.now()+Math.floor(Math.random()*999)+\"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "var responseBody=pm.response.json(); if(responseBody.access_token) pm.collectionVariables.set(\"other_access_token\",responseBody.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tài khoản khác đọc analysis → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{other_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/analyses/{{analysis_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "analyses",
+                "{{analysis_id}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Chạy sau request đăng ký tài khoản thứ hai ở ngay phía trên."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Lỗi theo Problem Details\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Chạy sau luồng chính. Folder này đăng ký tài khoản thứ hai trước khi kiểm tra 403."
+    },
+    {
+      "name": "04 - Tùy chọn / cần cấu hình",
+      "item": [
+        {
+          "name": "Google OAuth (access token thật)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/google",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "google"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"access_token\":\"{{google_access_token}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Đặt GOOGLE_CLIENT_ID cho backend và google_access_token thật trong Postman. Không chạy nếu chưa cấu hình."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Google OAuth thành công\", () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200) pm.collectionVariables.set(\"access_token\",pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Collector archive JSON gốc (ghi file local)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "chrome-extension://{{collector_extension_id}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/archive",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "archive"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"shopid\":\"{{shop_id}}\",\"itemid\":\"{{item_id}}\",\"star\":5,\"ratings\":[{\"shopid\":\"{{shop_id}}\",\"itemid\":\"{{item_id}}\",\"cmtid\":\"{{rating_id}}\",\"rating_star\":5,\"comment\":\"Postman collector sample\"}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Chỉ chạy local khi COLLECTOR_EXTENSION_ID đã đặt. Origin là header thử nghiệm; gọi request này sẽ tạo file trong received/."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Đã lưu file\", () => pm.expect(pm.response.json().saved).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Không chạy cả folder trong Collection Runner nếu chưa có Google token và collector_extension_id."
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "test_password",
+      "value": "postman-demo-password-123"
+    },
+    {
+      "key": "test_email",
+      "value": ""
+    },
+    {
+      "key": "item_id",
+      "value": ""
+    },
+    {
+      "key": "rating_id",
+      "value": ""
+    },
+    {
+      "key": "shop_id",
+      "value": "12345"
+    },
+    {
+      "key": "ingest_key",
+      "value": ""
+    },
+    {
+      "key": "analysis_key",
+      "value": ""
+    },
+    {
+      "key": "ingest_body",
+      "value": ""
+    },
+    {
+      "key": "conflict_body",
+      "value": ""
+    },
+    {
+      "key": "too_many_body",
+      "value": ""
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "analysis_id",
+      "value": ""
+    },
+    {
+      "key": "reviews_etag",
+      "value": ""
+    },
+    {
+      "key": "other_email",
+      "value": ""
+    },
+    {
+      "key": "other_access_token",
+      "value": ""
+    },
+    {
+      "key": "google_access_token",
+      "value": ""
+    },
+    {
+      "key": "collector_extension_id",
+      "value": ""
+    }
+  ]
+}

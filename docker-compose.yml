@@ -24,9 +24,17 @@ services:
     build: ./ai-service
     environment:
       MODEL_DIR: /models/sentiment
+      ASPECT_MODEL: ${ASPECT_MODEL:-baseline}
+      RELEVANCE_SUGGESTIONS: ${RELEVANCE_SUGGESTIONS:-1}
+      CHAT_OLLAMA_URL: ${CHAT_OLLAMA_URL:-http://host.docker.internal:11434}
+      CHAT_OLLAMA_MODEL: ${CHAT_OLLAMA_MODEL:-}
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in .env}
     volumes:
-      - ./ai-service/models/sentiment:/models/sentiment:ro
+      - ./ai-service/models/sentiment-17427:/models/sentiment:ro
+      - ./ai-service/models/aspects:/models/aspects:ro
+      - ./ai-service/models/review-risk:/models/review-risk:ro
+      - ./ai-service/models/multilingual-e5-small:/models/multilingual-e5-small:ro
+      - ./ai-service/models/relevance-e5-review-embedding:/models/relevance-e5-review-embedding:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health', timeout=3)"]
       interval: 30s
@@ -44,6 +52,8 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      AI_CHAT_URL: http://ai-service:9000/chat
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in .env}
       EXTENSION_ID: ${EXTENSION_ID:?Set EXTENSION_ID in .env}
       COLLECTOR_EXTENSION_ID: ${COLLECTOR_EXTENSION_ID:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

@@ -1,0 +1,4307 @@
+{
+  "seed": 42,
+  "sample_size": 600,
+  "eligible_product_text_pairs": 17438,
+  "products_csv_sha256": "1e5256da1efd098c81d3a1e3d2a9860e3d12950651c4ea8529cc34a6a84564ca",
+  "cohort_counts": {
+    "balanced": 360,
+    "generic_candidate": 60,
+    "low_title_overlap": 60,
+    "comparison": 60,
+    "short": 60
+  },
+  "product_counts": [
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "count": 35
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "count": 67
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "count": 35
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "count": 34
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "count": 30
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "count": 22
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "count": 21
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "count": 21
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "count": 23
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "count": 20
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "count": 57
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "count": 8
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "count": 34
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "count": 35
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "count": 33
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "count": 34
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "count": 69
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "count": 22
+    }
+  ],
+  "sample": [
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "13961712875",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "9593550746",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "40697449265",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "32070678745",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "61222513330",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "78090513007",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "64553326021",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "12664936667",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "7012810670",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "9049974007",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "9518170330",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "115505187181",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "12625075695",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "13763907870",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "15869668891",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12996648841",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "12028214458",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "16429735994",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10705690051",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "16616452383",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "19775010405",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "review_id": "16437838186",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "74252427676",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "31995929067",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "30778080919",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "39685811331",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "55449412877",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "15560217995",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "10775358443",
+      "stars": 4,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "84107089406",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "86320215200",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "100548785294",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "48724702592",
+      "stars": 4,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10748627626",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "13385748327",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "5477494775",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "115505709424",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "86310722218",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "11294387126",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "77871129569",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "13971211154",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "14916489365",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12536075487",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "12481806787",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "85076014753",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "85384208185",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "85540867486",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "86380333202",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "11435364612",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "7104458210",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "22489314204",
+      "stars": 4,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "9264538868",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "19608914605",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "62357010956",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "8545894814",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "11451038399",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "6411361629",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "12749210943",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10515186060",
+      "stars": 4,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "93434171967",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "14747118495",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "14289477922",
+      "stars": 4,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "12654692008",
+      "stars": 5,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "70683503880",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "88475296081",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "7219799773",
+      "stars": 5,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "15902348387",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "17222993559",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "76566508437",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "82548666513",
+      "stars": 5,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "12799884365",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15555319053",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "35112169602",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "15262984486",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "14948663331",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "15731789737",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "73561476456",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "12430061908",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "77822195499",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "83740586791",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "14467608509",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "14900668499",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "13981975326",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "104415226162",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15148171030",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "44697025149",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "12915210858",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "97112801747",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "13398969873",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "92004151847",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "17226641806",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "6359868650",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "95833685620",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "8729409639",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "8623339263",
+      "stars": 5,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "9636957604",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "28185284815",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "14429476352",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "119260372064",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "6926471579",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "45992888320",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "39376874190",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "16298714881",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "107167749857",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "13437433139",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "38240253560",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "78188299454",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "13969308365",
+      "stars": 5,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "13512204047",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "11533639587",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "14915015267",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "19633095334",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "16297835621",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "31163580692",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "14058704967",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "9165419519",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "10557943296",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "9470588858",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "11796269015",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "11868589798",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15892397579",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "17976702698",
+      "stars": 4,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "12687192352",
+      "stars": 5,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "8119582827",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "10206126921",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "8619147173",
+      "stars": 4,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10468938639",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "15602557986",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "review_id": "90494391210",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "33555890337",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "26326185391",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "11802042203",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "15612631605",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "14282238739",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "78104586594",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "13417125463",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "15126553347",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "11720622578",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "78692769932",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "7820980492",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "91939590459",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "11216777690",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15089573252",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "52796556269",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "11758281489",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "55259287084",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10285414408",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "14202157038",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "15639598135",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "12452871805",
+      "stars": 5,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "19179111228",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "6745093658",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "116837373740",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "16903600914",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "4140298059",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "97172248491",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "47305366335",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12588936323",
+      "stars": 4,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "15873917219",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "82550150815",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "101053929931",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "21453504105",
+      "stars": 4,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "14701954683",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "19915472851",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "16715013521",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "25490516374",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "7566938719",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "15414849025",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "96652754844",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "75622776206",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "75375784292",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "16530179462",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "86458643562",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "42644435275",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "69646935362",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "33462686868",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "8051622522",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "42631916849",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "69695474687",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "13078319317",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "12920771039",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15735713562",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "77883142394",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "10866788945",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "11090964407",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "14344525115",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "12619294346",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "106809469120",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "12147796750",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "78104304587",
+      "stars": 4,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "10292066703",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "82771788113",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "77316859346",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "44901574317",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "10781784814",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "16721012351",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "13263064704",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "11579431685",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "12255071241",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "8075706138",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "61892250618",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "14566751737",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "14552586597",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "91320894094",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "9155442447",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "16118735839",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "79208228971",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "102476567201",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "47807242317",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "15002986579",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12375875357",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "94457685305",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "10808602467",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "14807498536",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "53641119433",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "107031117257",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "17348354534",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "6937722185",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "19194420669",
+      "stars": 4,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "47806528911",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "94171525510",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "15455738976",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12965480408",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "10795460230",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "15727036207",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12589853707",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "16084100027",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "17204272889",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "14067301257",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "14851298457",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "12972435178",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "15404017943",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "118282805823",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "8853167499",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "101487945929",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "93140066439",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "16004711997",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "117054503178",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "46218922661",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "52201165877",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "86203978668",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "101813093260",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "31318207482",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "17281362140",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "84840988035",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "12421866575",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "85598511603",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "98489351032",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12306535204",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "10484508974",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "15394770058",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "80218831126",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15097509485",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "14378086466",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "15650864288",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "105964993476",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "13603575053",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "14400949447",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "11302638306",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "45534667497",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "105108399562",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "81702655350",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "14263276783",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12992974748",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "16805839769",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "30367117664",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "21182856384",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "34381366232",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "review_id": "12057803664",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "6038567355",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "12034217912",
+      "stars": 5,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "15652475049",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "106667768118",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "17198169766",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "97690819118",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "25453599092",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "9053878100",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "11479134272",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "13000402917",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "10239611742",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "12403211027",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "39692146183",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "11768086249",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "11954930978",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "15508739005",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "97957645467",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "15383894775",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "10562946978",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "14785876723",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "65416426628",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12267504660",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "53123076473",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "81907673864",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "12921097674",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "16326130964",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "10719226131",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "14215248778",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "11984422179",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "10761293984",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "93780986625",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "47403626712",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "13979579727",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "9282345619",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "15093494175",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "106246287805",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "9276173478",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "16082802397",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "63557483305",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "47994006028",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "53225087393",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "review_id": "13708911192",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "15521470511",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "14229057644",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "11426098413",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "9801542535",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "73123546468",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "11324520777",
+      "stars": 4,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "14257793291",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "13276034517",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "14931677464",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "10295769645",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "119306150311",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "12290536992",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "43544487496",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "98239345526",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "7525738363",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "7934180773",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "21539159323",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "15532458337",
+      "stars": 4,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "55485540147",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "17835979769",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "42645683293",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "97113790961",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10367011176",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "12905526894",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "12406504874",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15985006635",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "78965806631",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "7939031691",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "60358005276",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "12284362135",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "13141610603",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "81123446083",
+      "stars": 4,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "8788402889",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "15303455223",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "13599203635",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "14955404124",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "62586666557",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "111762383962",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "13154065079",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "15520884833",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "85538493478",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "7787566252",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "64778442973",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "8900974617",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "15282626439",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "14289869585",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "12942022319",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "14754091786",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15673024432",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "14446277841",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "113874645489",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "11562574678",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "33159335986",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "32443015273",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "11303015877",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "7781901215",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "12396870606",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "12536736657",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "13449558747",
+      "stars": 5,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "77669814863",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "38657182556",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "14408203293",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "16150857827",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "13662552602",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "118271333098",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "18010049389",
+      "stars": 5,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "14784762856",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "12902755213",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "91177149926",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "37263851365",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "82325746110",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "67526492927",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "91578767283",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "13658292390",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "117901789226",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "10527220670",
+      "stars": 4,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "79875563188",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "6881741822",
+      "stars": 4,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "12680026703",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "16876701387",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "81911824998",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "15546327122",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "83243421301",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "12299049817",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "6984516575",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "13071596961",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "15293702085",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "9467566577",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "63606875957",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "10723042860",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "12738180952",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "13885551603",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "76997085446",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "82080996278",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "16156529137",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "8897105974",
+      "stars": 4,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "98145462636",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "10034657255",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "24043518942",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "15411271629",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "7565876944",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "13737921352",
+      "stars": 4,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "11124876500",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "23822821201",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "13062700958",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "12135530488",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "14654463869",
+      "stars": 2,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15771687376",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "107979213654",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "35382009112",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "79187796046",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "31169001175",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "18042219005",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "14215524866",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "16240671428",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "13359402137",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "12554915243",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "109060970709",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "105354858224",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "14525643480",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "15551635287",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "11017458913",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "15555726711",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "14058595365",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "review_id": "71073229309",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "40705273005",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "85713197267",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "45538454239",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "10823180872",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "4892408816",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "13485962964",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "37632406416",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "6144747129",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "7742020454",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "77620235382",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15223822474",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "68855917913",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "13186240842",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "16169713254",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "8912850392",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "16014113470",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "10699354913",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "14964327023",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "11293489168",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "55256342255",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "15771919706",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "16058096736",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "46216322143",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "48721828312",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "11232375975",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "15728675566",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "22488826830",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "119767960091",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12498751192",
+      "stars": 5,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "81667619552",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "76836066572",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "13320357494",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "69828612994",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "12196807910",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "15542350946",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "16263514966",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "6597260504",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "48670633203",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "9947846178",
+      "stars": 4,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "10427501977",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "80153894467",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "13649446992",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "14003962983",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "review_id": "77762558914",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "81351392812",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "109357536914",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "10445533091",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "43547446036",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "9577664596",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "12659837897",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "64464600806",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "107669723098",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "104173688770",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "13773957143",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "12242411650",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "5455701447",
+      "stars": 5,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "9389530410",
+      "review_id": "9800897511",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "87058809026",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "10848484351",
+      "stars": 2,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "79193917434",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "14687729704",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "98395087460",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "78720556322",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "14483314190",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15901787969",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "43359773966",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "review_id": "21254519725",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "107359979176",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "13473394680",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "107371393118",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "98238978444",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "75574482240",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "99155403291",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "12677752671",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "13446877841",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "16303514531",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "14840423257",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "12077584147",
+      "review_id": "9897689171",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "7472694775",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "99642351086",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15269810518",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "6607686743",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "85293045570",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "79120012516",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "15688706672",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "10963341154",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "11374011834",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "6036848138",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "31494301321",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "15054424149",
+      "stars": 4,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "16591497521",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "11751090839",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "13401207084",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "14388829920",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "21585416006",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10579768676",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "10987346253",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "102766837865",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "6376069739",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "5280282318",
+      "stars": 5,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "530308652",
+      "item_id": "22130952189",
+      "review_id": "11604669079",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "45319645637",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "89988647725",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "91551649199",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15966700165",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "8940176814",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "114679779940",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "14306857730",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "13649288276",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "28922418934",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "12265454605",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "91166966531",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "15961245187",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "15541522788",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "47408136961",
+      "stars": 4,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "14721595358",
+      "stars": 3,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10857198290",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "11961428992",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "13693399881",
+      "stars": 1,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "42251120263",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "11247284049",
+      "stars": 4,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "13290988192",
+      "stars": 4,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "68933443979",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "10866178520",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "10755745119",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "12125835531",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "15518134912",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "22902897191",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "966533408",
+      "item_id": "23733423390",
+      "review_id": "75402100131",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "10491962826",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "388618830",
+      "item_id": "3580282912",
+      "review_id": "12238026918",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "13832922006",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "33556870023",
+      "stars": 2,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "16372039863",
+      "stars": 3,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "82552513334",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "12708383044",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "75322661327",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "10374360132",
+      "stars": 1,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "10341259279",
+      "stars": 3,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "10244549213",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "345248715",
+      "item_id": "11350223102",
+      "review_id": "15934247602",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "12500686028",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "14701710830",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "55718056",
+      "item_id": "14155706616",
+      "review_id": "14462965487",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "13324400516",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "15096175793",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "11674790222",
+      "stars": 4,
+      "cohort": "generic_candidate"
+    },
+    {
+      "shop_id": "80982978",
+      "item_id": "4278006422",
+      "review_id": "6255030223",
+      "stars": 5,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "14495274274",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "867569321",
+      "item_id": "21750123134",
+      "review_id": "10805998329",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "12764330128",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "16593212855",
+      "stars": 2,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "3123815127",
+      "review_id": "16323005132",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "26498809",
+      "item_id": "21563376732",
+      "review_id": "13424551536",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "75257943290",
+      "stars": 3,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "12507724615",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "376012490",
+      "item_id": "5277501208",
+      "review_id": "7723065311",
+      "stars": 1,
+      "cohort": "comparison"
+    },
+    {
+      "shop_id": "89827191",
+      "item_id": "3302939384",
+      "review_id": "74971958010",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "479414281",
+      "item_id": "22409890622",
+      "review_id": "35697587527",
+      "stars": 2,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "184221549",
+      "item_id": "4929106855",
+      "review_id": "16576163161",
+      "stars": 1,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "14799106831",
+      "stars": 3,
+      "cohort": "balanced"
+    },
+    {
+      "shop_id": "111138057",
+      "item_id": "40469885344",
+      "review_id": "86828260437",
+      "stars": 1,
+      "cohort": "short"
+    },
+    {
+      "shop_id": "83496725",
+      "item_id": "6939920023",
+      "review_id": "12230476677",
+      "stars": 5,
+      "cohort": "low_title_overlap"
+    },
+    {
+      "shop_id": "215043735",
+      "item_id": "22356026445",
+      "review_id": "15044518464",
+      "stars": 3,
+      "cohort": "balanced"
+    }
+  ]
+}

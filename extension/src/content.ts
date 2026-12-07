@@ -1,11 +1,27 @@
-import type { PageRequest, PageResult, ExtensionMessage } from './messages';
+import { ANALYSIS_REVIEW_LIMIT, type PageRequest, type PageResult, type ExtensionMessage } from './messages';
+import { sendExtensionMessage } from './runtime';
 
 function getIds() {
   const match = location.pathname.match(/i\.(\d+)\.(\d+)/);
   return match ? { shopid: match[1], itemid: match[2] } : null;
 }
 
+function getProductTitle() {
+  const title = document.querySelector('h1')?.textContent?.trim()
+    || document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content.trim();
+  if (title && !/^shopee(?:\s+việt nam)?$/i.test(title)) return title.slice(0, 500);
+
+  const slug = location.pathname.match(/\/([^/]+)-i\.\d+\.\d+\/?$/)?.[1];
+  if (!slug) return undefined;
+  try {
+    return decodeURIComponent(slug).replaceAll('-', ' ').trim().slice(0, 500) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 let fetching = false;
+let awaitingReviews = false;
 type AnalysisReply = { ok: boolean; error?: string; data?: { status: string; result?: {
   sentiment: string; total: number; counts: { positive: number; neutral: number; negative: number };
 } | null } };
@@ -14,7 +30,7 @@ async function followAnalysis(id: string, button: HTMLButtonElement) {
   for (let attempt = 0; attempt < 100; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 3000));
     const response = await Promise.race([
-      chrome.runtime.sendMessage({ type: 'GET_ANALYSIS', id } satisfies ExtensionMessage) as Promise<AnalysisReply>,
+      sendExtensionMessage<AnalysisReply>({ type: 'GET_ANALYSIS', id } satisfies ExtensionMessage),
       new Promise<never>((_, reject) => setTimeout(() => reject(Error('Không tải được trạng thái phân tích')), 15000)),
     ]);
     if (!response?.ok) throw Error(response?.error ?? 'Không tải được kết quả');
@@ -32,7 +48,9 @@ async function followAnalysis(id: string, button: HTMLButtonElement) {
 }
 
 async function restoreAnalysis(itemid: string, button: HTMLButtonElement) {
-  const { lastItemId, analysisId } = await chrome.storage.local.get(['lastItemId', 'analysisId']);
+  const storage = globalThis.chrome?.storage?.local;
+  if (!storage || !globalThis.chrome?.runtime?.id) return;
+  const { lastItemId, analysisId } = await storage.get(['lastItemId', 'analysisId']);
   if (!analysisId || lastItemId !== itemid || fetching || !button.isConnected) return;
   fetching = true; button.disabled = true;
   button.textContent = 'Đang tải kết quả phân tích gần nhất...';
@@ -53,39 +71,39 @@ function ensureButton() {
     const ids = getIds(); if (!ids || fetching) return;
     fetching = true; button!.disabled = true; button!.textContent = 'Đang kết nối...';
     try {
-      const session = await chrome.runtime.sendMessage({ type: 'ENSURE_SESSION' } satisfies ExtensionMessage) as { ok: boolean; error?: string };
+      const session = await sendExtensionMessage<{ ok: boolean; error?: string }>({ type: 'ENSURE_SESSION' } satisfies ExtensionMessage);
       if (!session?.ok) throw Error(session?.error ?? 'Không kết nối được API');
-      button!.textContent = 'Đang lấy review...';
-      window.postMessage({ type: 'SRA_FETCH', channel: 'analyser', ...ids, max: 200, star: 0 } satisfies PageRequest, location.origin);
+      button!.textContent = `Đang lấy tối đa ${ANALYSIS_REVIEW_LIMIT} review...`;
+      awaitingReviews = true;
+      window.postMessage({ type: 'SRA_FETCH', channel: 'analyser', ...ids, max: ANALYSIS_REVIEW_LIMIT, star: 0 } satisfies PageRequest, location.origin);
     } catch (error) {
       button!.textContent = error instanceof Error ? error.message : 'Không kết nối được API';
       button!.disabled = false; fetching = false;
     }
   };
-  void restoreAnalysis(getIds()!.itemid, button);
+  void restoreAnalysis(getIds()!.itemid, button).catch(() => {
+    if (!fetching) button!.textContent = 'Không tải được kết quả cũ. Bấm để phân tích lại.';
+  });
 }
 
 window.addEventListener('message', event => {
-  if (!fetching || event.source !== window || event.origin !== location.origin || event.data?.type !== 'SRA_RESULT' || event.data.channel !== 'analyser') return;
+  if (!awaitingReviews || event.source !== window || event.origin !== location.origin || event.data?.type !== 'SRA_RESULT' || event.data.channel !== 'analyser') return;
   const data = event.data as PageResult;
   const ids = getIds(); const button = document.getElementById('sra-analyse') as HTMLButtonElement | null;
   if (!button || !ids || data.shopid !== ids.shopid || data.itemid !== ids.itemid || data.star !== 0) return;
+  awaitingReviews = false;
   if (!data.ok) {
     button.textContent = 'Lỗi lấy review: ' + data.error; button.disabled = false; fetching = false; return;
   }
   button.textContent = `Đang gửi ${data.ratings.length} review...`;
-  chrome.runtime.sendMessage({ type: 'SEND_REVIEWS', ...ids, star: 0, ratings: data.ratings } satisfies ExtensionMessage,
-    (response: { ok: boolean; sent?: number; analysisId?: string; error?: string }) => {
-      const runtimeError = chrome.runtime.lastError?.message;
-      if (runtimeError || !response?.ok || !response.analysisId) {
-        button.textContent = `Lỗi phân tích: ${response?.error ?? runtimeError ?? 'Không tạo được job phân tích'}`;
-        button.disabled = false; fetching = false;
-        return;
-      }
+  void sendExtensionMessage<{ ok: boolean; sent?: number; analysisId?: string; error?: string }>(
+    { type: 'SEND_REVIEWS', ...ids, star: 0, ratings: data.ratings, productTitle: getProductTitle() } satisfies ExtensionMessage,
+  ).then(response => {
+      if (!response?.ok || !response.analysisId) throw Error(response?.error ?? 'Không tạo được job phân tích');
       button.textContent = `Đã nhận ${response.sent} review. Đang chờ AI phân tích...`;
-      void followAnalysis(response.analysisId, button).catch(error => {
-        button.textContent = error instanceof Error ? error.message : 'Không tải được kết quả phân tích';
-      }).finally(() => { button.disabled = false; fetching = false; });
-    });
+      return followAnalysis(response.analysisId, button);
+    }).catch(error => {
+      button.textContent = error instanceof Error ? error.message : 'Không tải được kết quả phân tích';
+    }).finally(() => { button.disabled = false; fetching = false; });
 });
 ensureButton(); setInterval(ensureButton, 1000);
