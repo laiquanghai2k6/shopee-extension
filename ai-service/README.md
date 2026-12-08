@@ -1,20 +1,6 @@
-# Huấn luyện trên review Shopee
+# AI Service Shopee Review Analyzer
 
-## Dùng model thật trong extension
-
-Sau khi `train_sentiment.py` tạo `models/sentiment-17427/model.safetensors` và `dataset.json`, chạy từ thư mục gốc:
-
-```powershell
-docker compose up --build -d ai-service backend worker
-cd extension
-npm run build
-```
-
-Reload `extension/dist` trong `chrome://extensions`, tải lại trang Shopee, đăng nhập trong popup và bấm **Phân tích sản phẩm**. Extension gửi tối đa 500 review vào PostgreSQL theo lô tối đa 50. Sau đó worker gửi đúng tập review của lượt này đến `ai-service`. AI phân tích cảm xúc trên các review có chữ và đếm số sao trên toàn bộ mẫu. `AI_SERVICE_TOKEN` trong `.env` xác thực yêu cầu giữa worker và service. Xem trạng thái bằng `docker compose ps` và log bằng `docker compose logs -f ai-service worker`.
-
-Kết quả gồm phân bố **cảm xúc của review** và có thể dùng để hỏi đáp trên mẫu đã phân tích. Lượt phân tích cũ cần bấm phân tích lại để có mẫu cho phần hỏi đáp.
-
-Nếu train lại model, khởi động lại service để nạp checkpoint mới: `docker compose restart ai-service`.
+Cài đặt để sử dụng extension theo [README chính](../README.md). Lệnh `ai-service/setup.ps1` tải bộ checkpoint đã phát hành, cài chatbot Ollama và kiểm tra model. Tài liệu bên dưới ghi lại quy trình huấn luyện và xuất bản checkpoint khi phát triển model.
 
 ## Dữ liệu huấn luyện
 
@@ -41,7 +27,7 @@ python ai-service/scripts/train_aspects.py --model transformer
 
 Lệnh đầu huấn luyện baseline Naive Bayes trên đặc trưng TF-IDF và chọn ngưỡng phát hiện khía cạnh theo validation. Lệnh này chỉ cần thư viện chuẩn Python. Lệnh thứ hai dùng môi trường Python đã chạy đánh giá sentiment để fine-tune tầng encoder cuối và các đầu phân loại khía cạnh từ checkpoint sentiment cục bộ. Hai lệnh in F1 phát hiện lượt đề cập và macro-F1 cảm xúc theo từng khía cạnh, đồng thời ghi chi tiết vào `ai-service/models/aspects/*-metrics.json`. Macro-F1 cảm xúc lấy trung bình các nhãn cảm xúc có mẫu trong tập đánh giá, tính cả lượt đề cập bị bỏ sót và dự đoán nhầm.
 
-Docker Compose mặc định dùng `baseline.json`. Sau khi có `transformer.safetensors`, đặt `ASPECT_MODEL=transformer` trong `.env` để chọn checkpoint Transformer. Chạy `docker compose up --build -d ai-service backend worker`, build hoặc reload extension và tạo lượt phân tích mới. Popup hiển thị số review tích cực, trung tính và tiêu cực kèm ví dụ theo từng khía cạnh. Cảnh báo review đáng ngờ hiện dùng luật, với các lý do đi kèm từng ví dụ.
+Docker Compose mặc định dùng checkpoint Transformer. Khi thử baseline trong môi trường phát triển, tạo `baseline.json` rồi đặt `ASPECT_MODEL=baseline` trong `.env`. Chạy `docker compose up --build -d ai-service backend worker`, build hoặc reload extension và tạo lượt phân tích mới. Popup hiển thị số review tích cực, trung tính và tiêu cực kèm ví dụ theo từng khía cạnh. Cảnh báo review đáng ngờ hiện dùng luật, với các lý do đi kèm từng ví dụ.
 
 ## Xếp hạng review cần kiểm tra
 
@@ -88,7 +74,7 @@ python ai-service/scripts/train_chat_qlora.py --data ai-service/data/clean/chat 
 
 Nếu bước thử 1.5B hết VRAM, dùng lại `--max-length 512` khi train đầy đủ, hoặc chạy cả hai lệnh với `--base Qwen/Qwen2.5-0.5B-Instruct`. Thư mục `data/clean/chat` có `train.jsonl` và `validation.jsonl`, chia theo sản phẩm. Các mẫu do template tạo để dạy cách trích dẫn và cách báo thiếu bằng chứng. `eval_results.json` đo loss trên tập validation theo template. Để đo chất lượng trả lời thực tế, dùng câu hỏi gán tay và chấm mức độ câu trả lời được review trích dẫn hỗ trợ.
 
-### Chạy adapter qua Ollama trên máy Windows
+### Xuất adapter thành GGUF khi phát hành model mới
 
 Sau khi train xong, merge adapter trên CPU từ thư mục gốc của dự án trong môi trường Python đã dùng để train:
 
