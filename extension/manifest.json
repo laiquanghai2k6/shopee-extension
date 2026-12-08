@@ -7,7 +7,7 @@
   "background": { "service_worker": "background.js" },
   "action": { "default_popup": "popup.html" },
   "content_scripts": [
-    { "matches": ["https://shopee.vn/*"], "js": ["page.js"], "world": "MAIN", "run_at": "document_idle" },
-    { "matches": ["https://shopee.vn/*"], "js": ["content.js"], "run_at": "document_idle" }
+    { "matches": ["https://shopee.vn/*"], "js": ["content.js"], "run_at": "document_start" },
+    { "matches": ["https://shopee.vn/*"], "js": ["page.js"], "world": "MAIN", "run_at": "document_start" }
   ]
 }
