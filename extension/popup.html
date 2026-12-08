@@ -7,7 +7,7 @@
     <style>
       :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #28251f; background: #fff; }
       * { box-sizing: border-box; }
-      body { width: 360px; margin: 0; font-size: 13px; }
+      body { width: 460px; margin: 0; font-size: 13px; }
       button, input { font: inherit; }
       button { cursor: pointer; }
       button:focus-visible, input:focus-visible { outline: 3px solid #ffb27b; outline-offset: 2px; }
@@ -47,6 +47,7 @@
       .result p { margin: 0; color: #6d635b; }
       .result ul { margin: 6px 0 0; padding-left: 17px; color: #6d635b; }
       .answer { margin-top: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+      .answer + .answer { border-top: 1px solid #e8e8e8; padding-top: 10px; }
       #chat div[role="status"] { max-height: 250px; overflow: auto; }
       .error { margin: 11px 0 0; padding: 10px; border-radius: 8px; background: #fff1ee; color: #b63d28; line-height: 1.4; }
       .guest { padding: 16px; border: 1px solid #f1e7dd; border-radius: 11px; background: #fffbf7; }
@@ -85,7 +86,7 @@
         <p id="account-email" class="account-email"></p>
         <div class="stat"><span><span class="stat-label">Review đã gửi gần nhất</span><strong id="sent-count" class="stat-value">0</strong></span><span class="stat-icon" aria-hidden="true">★</span></div>
         <p id="product" class="product">Mở trang sản phẩm rồi bấm "Phân tích sản phẩm".</p>
-        <button id="analyse" class="primary" type="button" hidden>Phân tích sản phẩm này</button>
+        <button id="analyse" class="primary" type="button" hidden>Phân tích lại mẫu đã lưu</button>
         <section id="chat" class="result" hidden aria-labelledby="chat-heading">
           <strong id="chat-heading" class="result-title">Hỏi về review</strong>
           <p id="chat-unavailable" hidden>Hãy phân tích lại sản phẩm để bật hỏi đáp.</p>
@@ -101,6 +102,7 @@
       <p id="error" class="error" role="alert" hidden></p>
     </main>
     <footer>Review của sản phẩm được gửi đến server để tạo phân tích.</footer>
+    <script src="report.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

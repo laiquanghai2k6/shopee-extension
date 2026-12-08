@@ -16,6 +16,7 @@ from review_relevance import REASONS, exclusion_reason
 from relevance_model import E5Encoder, RelevanceSuggestions
 from review_chat import PASSAGE_LIMIT, REVIEW_LIMIT, ReviewChat, new_corpus
 from review_risk import ReviewRiskModel
+from report_details import insufficient_feedback, report_details
 from signals import review_warnings
 
 
@@ -24,8 +25,10 @@ ASPECT_DIR = Path(os.environ.get("ASPECT_DIR", str(MODEL_DIR.parent / "aspects")
 RISK_MODEL = Path(os.environ.get("RISK_MODEL", str(MODEL_DIR.parent / "review-risk/model.json")))
 TOKEN = os.environ.get("AI_SERVICE_TOKEN", "")
 LABELS = ("negative", "neutral", "positive")
+REPORT_LABELS = (*LABELS, "insufficient")
 MAX_REVIEWS = REVIEW_LIMIT
-MAX_BODY_BYTES = 16_000_000
+MAX_BODY_BYTES = 72_000_000
+MAX_CHAT_BYTES = 40_000_000
 inference_lock = threading.Lock()
 logger = logging.getLogger(__name__)
 
@@ -70,6 +73,8 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
         star = str(row.get("rating_star"))
         if star in star_counts:
             star_counts[star] += 1
+            if star_counts[star] > MAX_REVIEWS // 5:
+                raise ValueError("at most 1000 reviews per star rating")
         if not row["comment"].strip():
             continue
         with_text.append(row)
@@ -81,12 +86,17 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
         if len(excluded_examples) < 5:
             excluded_examples.append({"rating_id": row["rating_id"],
                                       "comment": row["comment"][:240], "reason": reason})
-    counts = {label: 0 for label in LABELS}
+    counts = dict.fromkeys(REPORT_LABELS, 0)
     examples = []
     predictions = {}
+    for row in valid:
+        if insufficient_feedback(row["comment"]):
+            predictions[row["rating_id"]] = ("insufficient", 1.0)
+            counts["insufficient"] += 1
+    substantive = [row for row in valid if row["rating_id"] not in predictions]
     with inference_lock, torch.inference_mode():
-        for offset in range(0, len(valid), 8):
-            batch = valid[offset:offset + 8]
+        for offset in range(0, len(substantive), 8):
+            batch = substantive[offset:offset + 8]
             inputs = tokenizer([row["comment"] for row in batch], padding=True, truncation=True,
                                max_length=max_length, return_tensors="pt")
             probabilities = model(**inputs).logits.softmax(dim=-1)
@@ -98,7 +108,7 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
                 examples.append({"rating_id": row["rating_id"], "label": label,
                                  "comment": row["comment"][:240], "confidence": float(scores[index])})
     total = len(valid)
-    if total == 0:
+    if not substantive:
         sentiment = "unknown"
     elif counts["positive"] >= total * 0.6:
         sentiment = "positive"
@@ -117,14 +127,16 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
     result = {"sentiment": sentiment, "total": total, "skipped": len(reviews) - total,
               "counts": counts, "star_counts": star_counts, "evidence": evidence,
               "review_filter": {"empty_count": len(reviews) - len(with_text),
-                                "reason_counts": exclusions, "examples": excluded_examples},
-              "review_warnings": review_warnings(valid, predictions)}
-    if aspect_model is not None:
+                                "reason_counts": exclusions, "examples": excluded_examples}}
+    aspect_predictions = []
+    if aspect_model is not None and valid:
         with inference_lock:
             aspect_predictions = aspect_model.predict([row["comment"] for row in valid])
         result["aspects"] = summarize_aspects(valid, aspect_predictions)
+    risk_scores = {}
     if risk_model is not None:
-        result["review_risk"] = risk_model.summarize(with_text)
+        result["review_risk"] = risk_model.summarize(valid, risk_scores)
+    result["review_warnings"] = review_warnings(valid, predictions, risk_scores)
     if relevance_model is not None and product_title and valid:
         try:
             with inference_lock:
@@ -132,6 +144,7 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
         except Exception:
             logger.exception("Review relevance suggestions failed")
     result["chat_corpus"] = new_corpus(product_title, valid)
+    result["report_details"], result["taste"] = report_details(valid, predictions, aspect_predictions, product_title)
     return result
 
 
@@ -212,19 +225,21 @@ async def analyse_endpoint(request: Request):
         )
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
-    await run_in_threadpool(state.chat.prepare, result["chat_corpus"]["reviews"])
+    await run_in_threadpool(state.chat.prepare, result["chat_corpus"])
     return result
 
 
 @app.post("/chat")
 async def chat_endpoint(request: Request):
-    data = await request_data(request, 4_000_000)
+    data = await request_data(request, MAX_CHAT_BYTES)
     corpus, counts = data.get("corpus"), data.get("counts")
+    summary = data.get("summary") or {}
     if (not isinstance(corpus, dict) or not isinstance(corpus.get("reviews"), list)
             or (corpus.get("product_title") is not None
                 and (not isinstance(corpus["product_title"], str) or len(corpus["product_title"]) > 500))
             or len(corpus["reviews"]) > MAX_REVIEWS
-            or not isinstance(counts, dict) or set(counts) != set(LABELS)
+            or not isinstance(summary, dict)
+            or not isinstance(counts, dict) or not set(LABELS) <= counts.keys() <= set(REPORT_LABELS)
             or any(type(value) is not int or value < 0 for value in counts.values())):
         raise HTTPException(400, "Invalid analysis snapshot")
     for row in corpus["reviews"]:
@@ -240,8 +255,8 @@ async def chat_endpoint(request: Request):
             "reviews": [{key: row.get(key) for key in ("rating_id", "rating_star", "comment")}
                         for row in corpus["reviews"]],
             "product_title": corpus.get("product_title"),
-        }, counts)
-    except ValueError as error:
+        }, counts, summary, data.get("previous_question"))
+    except (ValueError, TypeError, KeyError) as error:
         raise HTTPException(400, str(error)) from error
 
 

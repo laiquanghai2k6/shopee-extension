@@ -34,26 +34,58 @@ describe('analysis review chat', () => {
     const fetchAI = vi.fn();
     vi.stubGlobal('fetch', fetchAI);
     const detail = await controller.get(id, request('owner'), response());
-    expect(detail).toEqual({ id, status: 'done', result: { counts }, chat_available: true });
+    expect(detail).toEqual({ id, status: 'done', result: { counts }, chat_available: true, analysis: null });
     await expect(controller.chat(id, { question: 'Đóng gói?' }, request('other'), response()))
       .rejects.toMatchObject({ status: 403 });
     expect(fetchAI).not.toHaveBeenCalled();
   });
 
+  it('returns the report using the analyzed sample for all its review counts', async () => {
+    const completed = {
+      total: 4, skipped: 2, sentiment: 'mixed', counts: { positive: 1, neutral: 0, negative: 2, insufficient: 1 },
+      review_filter: { empty_count: 1 },
+      review_warnings: {
+        warning_count: 2, reason_counts: { duplicate_text: 2, rating_text_mismatch: 1, generic_text: 0 },
+        groups: [{ id: '101', copies: 2, topScore: 0.9, summary: 'Hàng bị hỏng khi nhận' }],
+      },
+      review_risk: { review_count: 5, flagged_count: 3 },
+      review_relevance: { review_count: 4, flagged_count: 1 },
+      report_details: {
+        productAspects: [{ label: 'Hương vị', total: 2, pos: 1, neu: 0, neg: 1 }],
+        issues: [{ aspect: 'Chất lượng', text: 'Hàng bị hỏng khi nhận' }],
+        samples: { positive: [], negative: [], neutral: [], insufficient: ['Chưa dùng, chưa biết sao'] },
+      },
+    };
+    dependencies.loadRows.mockResolvedValue([{ id, ownerId: 'owner', status: 'done', result: completed }]);
+    const detail = await controller.get(id, request('owner'), response());
+    expect(detail?.analysis).toMatchObject({
+      scope: { collected: 6, analyzed: 4, skippedEmpty: 1, excluded: 1 }, sentiment: completed.counts,
+      aspects: ['Chất lượng', 'Giá', 'Giao hàng', 'Đóng gói', 'Shop']
+        .map(label => ({ label, total: 0, pos: 0, neu: 0, neg: 0 })),
+      integrity: { flagged: 2, flaggedBase: 4, groups: completed.review_warnings.groups },
+      offTopic: 1, ...completed.report_details,
+    });
+    completed.review_relevance.review_count = 5;
+    expect((await controller.get(id, request('owner'), response()))?.analysis?.offTopic).toBe(0);
+  });
+
   it('sends only the saved review snapshot to the AI service', async () => {
+    const star_counts = { '1': 0, '2': 0, '3': 0, '4': 0, '5': 1 };
     dependencies.loadRows.mockResolvedValue([{ id, ownerId: 'owner', status: 'done', result: {
-      counts, chat_corpus: corpus,
+      counts, chat_corpus: corpus, star_counts,
     } }]);
     vi.stubEnv('AI_CHAT_URL', 'http://ai-service:9000/chat');
     vi.stubEnv('AI_SERVICE_TOKEN', 'unit-test-token');
     const expected = { answer: 'Đóng gói chắc chắn [review #101]', evidence: corpus.reviews,
       mode: 'extractive', retrieval: 'lexical' };
     const fetchAI = vi.fn(async (_url: string, options: RequestInit) => {
-      expect(JSON.parse(options.body as string)).toEqual({ question: 'Đóng gói?', corpus, counts });
+      expect(JSON.parse(options.body as string)).toEqual({
+        question: 'Đóng gói?', previous_question: 'Giao hàng?', corpus, counts, summary: { star_counts },
+      });
       return new globalThis.Response(JSON.stringify(expected));
     });
     vi.stubGlobal('fetch', fetchAI);
-    await expect(controller.chat(id, { question: '  Đóng gói?  ' }, request('owner'), response()))
+    await expect(controller.chat(id, { question: '  Đóng gói?  ', previous_question: 'Giao hàng?' }, request('owner'), response()))
       .resolves.toEqual(expected);
     expect(fetchAI).toHaveBeenCalledTimes(1);
   });

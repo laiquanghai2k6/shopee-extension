@@ -8,23 +8,31 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from review_chat import distinct_reviews, messages_for, new_corpus, normalized
+from review_chat import EVIDENCE_LIMIT, distinct_reviews, messages_for, new_corpus, normalized
 from review_relevance import exclusion_reason
 
 
 TOPICS = (
     (("Mọi người nhận xét gì về cách đóng gói?", "Hàng có được bọc kỹ khi gửi không?"),
-     ("dong goi", "boc hang", "boc can than", "boc ky", "hop mop", "chong soc")),
+     (("khen hàng được bọc cẩn thận", ("boc can than", "boc ky", "dong goi chac chan")),
+      ("phản ánh hộp bị móp", ("hop mop", "hop bi mop")))),
     (("Người mua nói gì về giao hàng?", "Shop giao nhanh hay chậm theo review?"),
-     ("giao hang", "giao nhanh", "giao cham", "ship nhanh", "ship lau", "van chuyen")),
+     (("khen hàng đến nhanh", ("giao nhanh", "ship nhanh")),
+      ("phản ánh hàng đến chậm", ("giao cham", "ship lau")))),
     (("Khách nhận xét gì về giá?", "Giá bán được đánh giá thế nào?"),
-     ("gia ca", "gia hop ly", "gia re", "gia cao", "gia tot", "dang tien", "dat tien")),
+     (("nhận xét giá phải chăng", ("gia hop ly", "gia re", "gia tot")),
+      ("nhận xét giá khá cao", ("gia cao", "dat tien")))),
     (("Đánh giá nói gì về kích cỡ?", "Người mua có nhắc tới size không?"),
-     ("kich thuoc", " size ", "vua chan", "qua rong", "qua chat", "dung size")),
+     (("nhận xét kích cỡ vừa vặn", ("vua chan", "dung size")),
+      ("cho rằng kích cỡ rộng hơn mong đợi", ("qua rong",)),
+      ("cho rằng kích cỡ chật hơn mong đợi", ("qua chat",)))),
     (("Người mua mô tả chất liệu thế nào?", "Có nhận xét nào về chất liệu?"),
-     ("chat lieu", "vai mong", "vai day", "vai mem", "vai cung", "nhua cung")),
+     (("mô tả chất vải hơi mỏng", ("vai mong",)),
+      ("mô tả chất vải dày dặn", ("vai day",)),
+      ("mô tả vải mềm khi chạm", ("vai mem",)))),
     (("Khách nhận được đủ số lượng không?", "Có nhận xét nào về giao thiếu hàng?"),
-     ("so luong", "giao thieu", "thieu hang", "nhan du", "thieu mon", "du so luong")),
+     (("cho biết đơn hàng bị thiếu món", ("giao thieu", "thieu hang", "thieu mon")),
+      ("cho biết đơn hàng đủ số món", ("nhan du hang", "du so luong")))),
 )
 
 
@@ -49,23 +57,30 @@ def load_products(source):
 
 def matches_topic(row, terms):
     words = f" {normalized(row['comment'])} "
-    return any(f" {term.strip()} " in words for term in terms)
+    return any(f" {term} " in words
+               and all(f" {negation} {term} " not in words for negation in ("khong", "ko", "k", "chua"))
+               for term in terms)
 
 
 def make_records(product_id, rows, rng):
     rows = [{**row, "comment": row["comment"][:360]} for row in rows]
-    for questions, terms in TOPICS:
-        matches = [row for row in rows if matches_topic(row, terms)]
-        distractors = [row for row in rows if not matches_topic(row, terms)]
-        for index, match in enumerate(rng.sample(matches, min(3, len(matches)))):
-            context = [match, *rng.sample(distractors, min(2, len(distractors)))]
+    for questions, descriptions in TOPICS:
+        groups = {description: [row for row in rows if matches_topic(row, terms)]
+                  for description, terms in descriptions}
+        matched_ids = {row["rating_id"] for group in groups.values() for row in group}
+        distractors = [row for row in rows if row["rating_id"] not in matched_ids]
+        active_groups = {description: group for description, group in groups.items() if group}
+        for index in range(min(3, len(matched_ids))):
+            per_group = EVIDENCE_LIMIT // len(active_groups)
+            context = {row["rating_id"]: row for group in groups.values() if group
+                       for row in rng.sample(group, min(per_group, len(group)))}
+            claims = [{"text": description, "review_ids": [row["rating_id"] for row in group
+                                                          if row["rating_id"] in context]}
+                      for description, group in active_groups.items()]
+            context = list(context.values()) + rng.sample(distractors, min(EVIDENCE_LIMIT - len(context), len(distractors)))
             rng.shuffle(context)
-            yield record(product_id, questions[index % len(questions)], context, [{
-                "text": f"Một người mua nhận xét “{match['comment']}”.",
-                "review_ids": [match["rating_id"]],
-            }])
-        if len(distractors) >= 3:
-            # The matching review is withheld, while all context stays in this product.
+            yield record(product_id, questions[index % len(questions)], context, claims)
+        if matched_ids and len(distractors) >= 3:
             yield record(product_id, rng.choice(questions), rng.sample(distractors, 3), [])
 
 

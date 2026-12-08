@@ -10,7 +10,7 @@ import { analyses, idempotency, products, reviews } from './schema';
 import { enforceRate } from './platform';
 import { Queue } from 'bullmq';
 import { redis } from './platform';
-import { ANALYSIS_REVIEW_LIMIT, type AnalysisJob } from './analysis-input';
+import { ANALYSIS_REVIEW_LIMIT, REVIEW_LIMIT_PER_STAR, type AnalysisJob } from './analysis-input';
 
 const id = z.string().regex(/^\d{1,40}$/);
 export const reviewDto = z.strictObject({
@@ -56,11 +56,15 @@ export class ReviewsService {
       if (product.shopId !== first.shop_id) throw new ConflictException('Product belongs to a different shop');
       const existing = await tx.select({ ratingId: reviews.ratingId }).from(reviews).where(inArray(reviews.ratingId, unique.map(r => r.rating_id)));
       const existingSet = new Set(existing.map(r => r.ratingId));
-      for (const r of unique) await tx.insert(reviews).values({
+      await tx.insert(reviews).values(unique.map(r => ({
         productId: product.id, ratingId: r.rating_id, ratingStar: r.rating_star, comment: r.comment,
         authorUsername: r.author_username, ctime: new Date(r.ctime * 1000), hasMedia: r.has_media,
         likeCount: r.like_count, variation: r.variation,
-      }).onConflictDoUpdate({ target: reviews.ratingId, set: { productId: product.id, ratingStar: r.rating_star, comment: r.comment, authorUsername: r.author_username, ctime: new Date(r.ctime * 1000), hasMedia: r.has_media, likeCount: r.like_count, variation: r.variation } });
+      }))).onConflictDoUpdate({ target: reviews.ratingId, set: {
+        productId: sql`excluded.product_id`, ratingStar: sql`excluded.rating_star`, comment: sql`excluded.comment`,
+        authorUsername: sql`excluded.author_username`, ctime: sql`excluded.ctime`, hasMedia: sql`excluded.has_media`,
+        likeCount: sql`excluded.like_count`, variation: sql`excluded.variation`,
+      } });
       return { status: 200, body: { accepted: unique.length - existingSet.size, duplicated: data.reviews.length - unique.length + existingSet.size } };
     }));
   }
@@ -103,9 +107,14 @@ export class ReviewsService {
     if (!product) throw new NotFoundException('Product not found');
     const created = await db.transaction(async tx => runIdempotent(tx, userId, key, { itemId, ratingIds, productTitle }, async () => {
       if (ratingIds) {
-        const found = await tx.select({ id: reviews.ratingId }).from(reviews)
+        const found = await tx.select({ star: reviews.ratingStar }).from(reviews)
           .where(and(eq(reviews.productId, product.id), inArray(reviews.ratingId, ratingIds)));
         if (found.length !== ratingIds.length) throw new BadRequestException('Danh sách có review chưa lưu hoặc thuộc sản phẩm khác.');
+        const counts = new Map<number, number>();
+        for (const { star } of found) counts.set(star, (counts.get(star) ?? 0) + 1);
+        if ([...counts.values()].some(count => count > REVIEW_LIMIT_PER_STAR)) {
+          throw new BadRequestException(`Mỗi mức sao chỉ được có tối đa ${REVIEW_LIMIT_PER_STAR} review.`);
+        }
       }
       const [analysis] = await tx.insert(analyses).values({ productId: product.id, ownerId: userId }).returning();
       return { status: 202, body: { id: analysis.id, status: 'queued' }, location: `/api/v1/analyses/${analysis.id}` };
@@ -124,7 +133,7 @@ export class ReviewsController {
   @ApiBody({ schema: { type: 'object', required: ['reviews'], properties: { reviews: { type: 'array', maxItems: 50, items: { type: 'object', required: ['shop_id', 'item_id', 'rating_id', 'rating_star', 'comment', 'author_username', 'ctime', 'has_media', 'like_count', 'variation'], properties: { shop_id: { type: 'string' }, item_id: { type: 'string' }, rating_id: { type: 'string' }, rating_star: { type: 'integer' }, comment: { type: 'string', maxLength: 5000 }, author_username: { type: 'string' }, ctime: { type: 'integer' }, has_media: { type: 'boolean' }, like_count: { type: 'integer' }, variation: { type: 'string', nullable: true } } } } } } })
   @ApiResponse({ status: 200, description: 'Persisted and duplicate counts' })
   async ingest(@Req() req: AuthRequest, @Res({ passthrough: true }) res: Response, @Body() body: unknown, @Headers('idempotency-key') key?: string) {
-    await enforceRate(`ingest:${req.userId}`, 60, 60, res);
+    await enforceRate(`ingest:${req.userId}`, 120, 60, res);
     return (await this.service.ingest(req.userId, body, key)).body;
   }
   @Get('products/:itemId/reviews')

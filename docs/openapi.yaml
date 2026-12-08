@@ -129,7 +129,7 @@ paths:
       summary: Đẩy lô đánh giá (1–50 reviews) của một sản phẩm
       description: |
         Nhận batch từ 1 đến 50 review thuộc **cùng một sản phẩm** (`shop_id` và `item_id` giống nhau), thực hiện upsert theo `rating_id`.
-        Giới hạn 60 request/phút theo từng user.
+        Giới hạn 120 request/phút theo từng user.
       operationId: ingestReviews
       security:
         - BearerAuth: []
@@ -263,10 +263,10 @@ paths:
               additionalProperties: false
               properties:
                 rating_ids:
-                  description: ID review đã lưu của sản phẩm. Nếu bỏ qua, worker đọc tối đa 500 review mới nhất trong DB.
+                  description: ID review đã lưu của sản phẩm. Nếu bỏ qua, worker lấy tối đa 1.000 review mới nhất cho từng mức sao trong DB.
                   type: array
                   minItems: 1
-                  maxItems: 500
+                  maxItems: 5000
                   items: { type: string, pattern: '^[0-9]{1,40}$' }
                 product_title:
                   description: Tên sản phẩm tại thời điểm phân tích, dùng để lọc review nói về sản phẩm khác.
@@ -362,6 +362,7 @@ paths:
               required: [question]
               properties:
                 question: { type: string, minLength: 1, maxLength: 300, example: 'Đóng gói có chắc không?' }
+                previous_question: { type: string, maxLength: 300, description: 'Câu hỏi trước để hiểu câu hỏi nối tiếp.' }
       responses:
         '200':
           description: Câu trả lời và tối đa bốn review dẫn chứng
@@ -732,6 +733,7 @@ components:
         negative: { type: integer, minimum: 0 }
         neutral: { type: integer, minimum: 0 }
         positive: { type: integer, minimum: 0 }
+        insufficient: { type: integer, minimum: 0 }
 
     SentimentEvidence:
       type: object
@@ -760,7 +762,7 @@ components:
 
     AnalysisDetailResponse:
       type: object
-      required: [id, status, result, chat_available]
+      required: [id, status, result, chat_available, analysis]
       properties:
         id: { type: string, format: uuid }
         status: { type: string, enum: [queued, running, done, failed], example: done }
@@ -769,6 +771,79 @@ components:
           allOf:
             - $ref: '#/components/schemas/AnalysisResult'
           nullable: true
+        analysis:
+          type: object
+          nullable: true
+          description: Báo cáo của mẫu đã phân tích khi job hoàn tất.
+          required: [scope, sentiment, aspects, productAspects, issues, integrity, offTopic, samples]
+          properties:
+            scope:
+              type: object
+              required: [collected, analyzed, skippedEmpty, excluded, perStarCap]
+              properties:
+                collected: { type: integer, minimum: 0 }
+                analyzed: { type: integer, minimum: 0 }
+                skippedEmpty: { type: integer, minimum: 0 }
+                excluded: { type: integer, minimum: 0 }
+                perStarCap: { type: integer, minimum: 1 }
+                stars: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+            sentiment:
+              type: object
+              required: [positive, neutral, negative, insufficient]
+              properties:
+                positive: { type: integer, minimum: 0 }
+                neutral: { type: integer, minimum: 0 }
+                negative: { type: integer, minimum: 0 }
+                insufficient: { type: integer, minimum: 0 }
+            aspects: { type: array, items: { $ref: '#/components/schemas/ReportAspect' } }
+            productAspects: { type: array, items: { $ref: '#/components/schemas/ReportAspect' } }
+            issues:
+              type: array
+              items:
+                type: object
+                required: [aspect, text]
+                properties:
+                  aspect: { type: string }
+                  text: { type: string }
+            integrity:
+              type: object
+              required: [flagged, flaggedBase, signals, groups]
+              properties:
+                flagged: { type: integer, minimum: 0 }
+                flaggedBase: { type: integer, minimum: 0, description: Bằng scope.analyzed. }
+                signals:
+                  type: array
+                  items:
+                    type: object
+                    required: [label, count]
+                    properties:
+                      label: { type: string }
+                      count: { type: integer, minimum: 0 }
+                groups:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, copies, topScore, summary]
+                    properties:
+                      id: { type: string }
+                      copies: { type: integer, minimum: 2 }
+                      topScore: { type: number, nullable: true, minimum: 0, maximum: 1 }
+                      summary: { type: string }
+            offTopic: { type: integer, minimum: 0, description: Số review nghi lạc đề trong scope.analyzed. }
+            samples:
+              type: object
+              required: [positive, neutral, negative, insufficient]
+              additionalProperties: { type: array, items: { type: string }, maxItems: 2 }
+
+    ReportAspect:
+      type: object
+      required: [label, total, pos, neu, neg]
+      properties:
+        label: { type: string }
+        total: { type: integer, minimum: 0 }
+        pos: { type: integer, minimum: 0 }
+        neu: { type: integer, minimum: 0 }
+        neg: { type: integer, minimum: 0 }
 
     ProblemDetails:
       type: object

@@ -1,4 +1,4 @@
-import { ANALYSIS_REVIEW_LIMIT, type ExtensionMessage, type Review } from './messages';
+import { REVIEW_LIMIT_PER_STAR, type ExtensionMessage, type Review } from './messages';
 import { normalize } from './normalize';
 const BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -56,42 +56,36 @@ async function handle(msg: ExtensionMessage, sender: chrome.runtime.MessageSende
   if (msg.type === 'ANALYSE') {
     await ensureSession();
     const { lastReviewSet } = await chrome.storage.local.get('lastReviewSet');
-    const input = lastReviewSet?.itemId === msg.itemid
+    const input = msg.ratingIds
+      ? { rating_ids: msg.ratingIds, product_title: msg.productTitle }
+      : lastReviewSet?.itemId === msg.itemid
       ? { rating_ids: lastReviewSet.ratingIds, product_title: lastReviewSet.productTitle }
       : undefined;
-    const data = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST', input, crypto.randomUUID());
-    await chrome.storage.local.set({ analysisId: data.id });
+    const data = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST', input, msg.requestId ?? crypto.randomUUID());
+    await chrome.storage.local.set({
+      analysisId: data.id,
+      ...(msg.ratingIds && { lastItemId: msg.itemid, sentCount: msg.ratingIds.length,
+        lastReviewSet: { itemId: msg.itemid, ratingIds: msg.ratingIds, productTitle: msg.productTitle } }),
+    });
     return { ok: true, data };
   }
   if (msg.type === 'GET_ANALYSIS') { await ensureSession(); return { ok: true, data: await api(`/analyses/${encodeURIComponent(msg.id)}`, 'GET') }; }
   if (msg.type === 'ASK_REVIEWS') {
     if (sender.url !== chrome.runtime.getURL('popup.html')) throw Error('Hãy mở popup của tiện ích để đặt câu hỏi.');
     await ensureSession();
-    const data = await api(`/analyses/${encodeURIComponent(msg.id)}/chat`, 'POST', { question: msg.question });
+    const data = await api(`/analyses/${encodeURIComponent(msg.id)}/chat`, 'POST', { question: msg.question, previous_question: msg.previousQuestion });
     return { ok: true, data };
   }
   if (msg.type === 'SEND_REVIEWS') {
     if (!sender.url?.startsWith('https://shopee.vn/') || !/^\d+$/.test(msg.shopid) || !/^\d+$/.test(msg.itemid) ||
-      !Number.isInteger(msg.star) || msg.star < 0 || msg.star > 5 ||
-      !Array.isArray(msg.ratings) || msg.ratings.length > ANALYSIS_REVIEW_LIMIT) throw Error('Yêu cầu phân tích không hợp lệ.');
+      !Number.isInteger(msg.star) || msg.star < 1 || msg.star > 5 ||
+      !Array.isArray(msg.ratings) || msg.ratings.length > REVIEW_LIMIT_PER_STAR) throw Error('Yêu cầu phân tích không hợp lệ.');
     await ensureSession();
-    const reviews = normalize(msg.shopid, msg.itemid, msg.ratings);
-    if (!reviews.length) throw Error('Sản phẩm không có review hợp lệ để phân tích.');
-    await chrome.storage.local.set({ sentCount: 0, lastItemId: msg.itemid, analysisId: null, lastReviewSet: null });
-    let sent = 0;
+    const reviews = normalize(msg.shopid, msg.itemid, msg.ratings).filter(review => review.rating_star === msg.star);
     for (let offset = 0; offset < reviews.length; offset += 50) {
-      const result = await sendBatch(reviews.slice(offset, offset + 50));
-      sent += result.accepted + result.duplicated;
-      await chrome.storage.local.set({ sentCount: sent });
+      await sendBatch(reviews.slice(offset, offset + 50));
     }
-    const ratingIds = reviews.map(review => review.rating_id);
-    const productTitle = typeof msg.productTitle === 'string' ? msg.productTitle.trim().slice(0, 500) || undefined : undefined;
-    const lastReviewSet = { itemId: msg.itemid, ratingIds, ...(productTitle && { productTitle }) };
-    await chrome.storage.local.set({ lastReviewSet });
-    const analysis = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST',
-      { rating_ids: ratingIds, product_title: productTitle }, crypto.randomUUID()) as { id: string; status: string };
-    await chrome.storage.local.set({ analysisId: analysis.id });
-    return { ok: true, sent, analysisId: analysis.id };
+    return { ok: true, ratingIds: reviews.map(review => review.rating_id) };
   }
 }
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {

@@ -90,14 +90,63 @@ Nếu bước thử 1.5B hết VRAM, dùng lại `--max-length 512` khi train đ
 
 ### Chạy adapter qua Ollama trên máy Windows
 
-Sau khi train xong, merge adapter trên CPU và dùng `convert_hf_to_gguf.py` cùng `llama-quantize` từ bản cài llama.cpp:
+Sau khi train xong, merge adapter trên CPU từ thư mục gốc của dự án trong môi trường Python đã dùng để train:
 
 ```powershell
 python ai-service/scripts/merge_chat_adapter.py --adapter ai-service/models/chat-qwen25 --output ai-service/models/chat-qwen25-merged
-python path/to/llama.cpp/convert_hf_to_gguf.py ai-service/models/chat-qwen25-merged --outfile ai-service/models/chat-qwen25-f16.gguf --outtype f16
-llama-quantize ai-service/models/chat-qwen25-f16.gguf ai-service/models/chat-qwen25-q4.gguf Q4_K_M
-"FROM ./chat-qwen25-q4.gguf" | Set-Content -Encoding ascii ai-service/models/Chat.Modelfile
-ollama create shopee-review-qwen -f ai-service/models/Chat.Modelfile
 ```
 
-Thêm `CHAT_OLLAMA_MODEL=shopee-review-qwen` vào `.env` rồi chạy `docker compose up -d ai-service`. Compose gọi Ollama trên máy host tại `http://host.docker.internal:11434`. Nếu container không kết nối được, đặt `OLLAMA_HOST=0.0.0.0:11434` trong môi trường Windows của Ollama, khởi động lại tiến trình và giới hạn cổng bằng tường lửa máy nếu cần. Review được Ollama xử lý trên máy host.
+Khi thư mục `chat-qwen25-merged` có `model.safetensors`, thử import và lượng tử hóa bằng Ollama:
+
+```powershell
+'FROM .' | Set-Content -Encoding ascii ai-service/models/chat-qwen25-merged/Modelfile
+ollama create shopee-review-qwen --quantize q4_K_M -f ai-service/models/chat-qwen25-merged/Modelfile
+ollama show shopee-review-qwen
+```
+
+Nếu Ollama báo không hỗ trợ import Safetensors, hoặc cần một file GGUF độc lập, tải mã chuyển đổi và bản Windows x64 CPU của llama.cpp vào thư mục models. Môi trường chuyển đổi riêng giữ nguyên các phiên bản Python package dùng khi train.
+
+```powershell
+$llamaTag = 'b13043'
+$llamaSource = 'ai-service/models/llama.cpp'
+$llamaBin = 'ai-service/models/llama-bin'
+$llamaZip = "ai-service/models/llama-$llamaTag-bin-win-cpu-x64.zip"
+if (!(Test-Path "$llamaSource/convert_hf_to_gguf.py")) {
+    git clone --depth 1 --branch $llamaTag https://github.com/ggml-org/llama.cpp.git $llamaSource
+}
+if (!(Test-Path $llamaBin)) {
+    Invoke-WebRequest "https://github.com/ggml-org/llama.cpp/releases/download/$llamaTag/llama-$llamaTag-bin-win-cpu-x64.zip" -OutFile $llamaZip
+    Expand-Archive -LiteralPath $llamaZip -DestinationPath $llamaBin
+}
+$quantize = Get-ChildItem $llamaBin -Filter 'llama-quantize.exe' -File -Recurse | Select-Object -First 1
+if (!$quantize) { throw 'Không tìm thấy llama-quantize.exe trong bản Windows x64 CPU.' }
+python -m venv ai-service/models/gguf-venv
+$ggufPython = 'ai-service/models/gguf-venv/Scripts/python.exe'
+& $ggufPython -m pip install -r "$llamaSource/requirements/requirements-convert_hf_to_gguf.txt"
+if ($LASTEXITCODE -ne 0) { throw 'Không cài được thư viện chuyển GGUF.' }
+& $ggufPython "$llamaSource/convert_hf_to_gguf.py" ai-service/models/chat-qwen25-merged --outfile ai-service/models/chat-qwen25-f16.gguf --outtype f16
+if ($LASTEXITCODE -ne 0) { throw 'Chuyển GGUF f16 thất bại.' }
+& $quantize.FullName ai-service/models/chat-qwen25-f16.gguf ai-service/models/chat-qwen25-q4.gguf Q4_K_M
+if ($LASTEXITCODE -ne 0) { throw 'Lượng tử hóa Q4_K_M thất bại.' }
+'FROM ./chat-qwen25-q4.gguf' | Set-Content -Encoding ascii ai-service/models/Chat.Modelfile
+ollama create shopee-review-qwen -f ai-service/models/Chat.Modelfile
+ollama show shopee-review-qwen
+```
+
+Sau khi import, sao chép template hội thoại của Qwen gốc để Ollama truyền đúng các vai trò system, user và assistant vào model đã fine-tune:
+
+```powershell
+$ollamaUrl = 'http://127.0.0.1:11434'
+$qwen = Invoke-RestMethod "$ollamaUrl/api/show" -Method Post -ContentType 'application/json' -Body '{"model":"qwen2.5:1.5b"}'
+if (!$qwen.template.Contains('<|im_start|>')) { throw 'Không tìm thấy template ChatML của Qwen gốc.' }
+$request = @{
+    model = 'shopee-review-qwen'
+    from = 'shopee-review-qwen'
+    template = $qwen.template
+    parameters = @{stop = @('<|im_start|>', '<|im_end|>')}
+    stream = $false
+} | ConvertTo-Json -Depth 6
+Invoke-RestMethod "$ollamaUrl/api/create" -Method Post -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($request))
+```
+
+Thử model với cả câu hỏi có dẫn chứng và câu hỏi thiếu dẫn chứng trước khi chuyển extension sang checkpoint mới. Đặt `CHAT_OLLAMA_MODEL=shopee-review-qwen` trong `.env` rồi chạy `docker compose up -d ai-service` khi sẵn sàng chuyển. Compose gọi Ollama trên máy host tại `http://host.docker.internal:11434`. Nếu container không kết nối được, đặt `OLLAMA_HOST=0.0.0.0:11434` trong môi trường Windows của Ollama, khởi động lại tiến trình và giới hạn cổng bằng tường lửa máy nếu cần. Review được Ollama xử lý trên máy host.

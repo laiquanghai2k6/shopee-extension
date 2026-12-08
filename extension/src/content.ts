@@ -1,4 +1,4 @@
-import { ANALYSIS_REVIEW_LIMIT, type PageRequest, type PageResult, type ExtensionMessage } from './messages';
+import { REVIEW_LIMIT_PER_STAR, type PageRequest, type PageResult, type ExtensionMessage, type StarFilter } from './messages';
 import { sendExtensionMessage } from './runtime';
 
 function getIds() {
@@ -21,7 +21,7 @@ function getProductTitle() {
 }
 
 let fetching = false;
-let awaitingReviews = false;
+const analysisStars = [5, 4, 3, 2, 1] as const;
 type AnalysisReply = { ok: boolean; error?: string; data?: { status: string; result?: {
   sentiment: string; total: number; counts: { positive: number; neutral: number; negative: number };
 } | null } };
@@ -73,11 +73,30 @@ function ensureButton() {
     try {
       const session = await sendExtensionMessage<{ ok: boolean; error?: string }>({ type: 'ENSURE_SESSION' } satisfies ExtensionMessage);
       if (!session?.ok) throw Error(session?.error ?? 'Không kết nối được API');
-      button!.textContent = `Đang lấy tối đa ${ANALYSIS_REVIEW_LIMIT} review...`;
-      awaitingReviews = true;
-      window.postMessage({ type: 'SRA_FETCH', channel: 'analyser', ...ids, max: ANALYSIS_REVIEW_LIMIT, star: 0 } satisfies PageRequest, location.origin);
+      const ratingIds = new Set<string>();
+      const productTitle = getProductTitle();
+      for (const star of analysisStars) {
+        if (getIds()?.itemid !== ids.itemid) throw Error('Trang sản phẩm đã thay đổi.');
+        button!.textContent = `Đang lấy review ${star}★ · đã lưu ${ratingIds.size}`;
+        const ratings = await fetchStar(ids, star);
+        if (!ratings.length) continue;
+        button!.textContent = `Đang lưu ${ratings.length} review ${star}★`;
+        const stored = await sendExtensionMessage<{ ok: boolean; ratingIds?: string[]; error?: string }>(
+          { type: 'SEND_REVIEWS', ...ids, star, ratings } satisfies ExtensionMessage,
+        );
+        if (!stored?.ok || !stored.ratingIds) throw Error(stored?.error ?? 'Không lưu được nhóm review.');
+        for (const id of stored.ratingIds) ratingIds.add(id);
+      }
+      if (getIds()?.itemid !== ids.itemid) throw Error('Trang sản phẩm đã thay đổi.');
+      if (!ratingIds.size) throw Error('Sản phẩm không có review hợp lệ để phân tích.');
+      const analysis = await sendExtensionMessage<{ ok: boolean; data?: { id: string }; error?: string }>(
+        { type: 'ANALYSE', itemid: ids.itemid, ratingIds: [...ratingIds], productTitle, requestId: crypto.randomUUID() } satisfies ExtensionMessage,
+      );
+      if (!analysis?.ok || !analysis.data?.id) throw Error(analysis?.error ?? 'Không tạo được lượt phân tích.');
+      await followAnalysis(analysis.data.id, button!);
     } catch (error) {
       button!.textContent = error instanceof Error ? error.message : 'Không kết nối được API';
+    } finally {
       button!.disabled = false; fetching = false;
     }
   };
@@ -86,24 +105,23 @@ function ensureButton() {
   });
 }
 
-window.addEventListener('message', event => {
-  if (!awaitingReviews || event.source !== window || event.origin !== location.origin || event.data?.type !== 'SRA_RESULT' || event.data.channel !== 'analyser') return;
-  const data = event.data as PageResult;
-  const ids = getIds(); const button = document.getElementById('sra-analyse') as HTMLButtonElement | null;
-  if (!button || !ids || data.shopid !== ids.shopid || data.itemid !== ids.itemid || data.star !== 0) return;
-  awaitingReviews = false;
-  if (!data.ok) {
-    button.textContent = 'Lỗi lấy review: ' + data.error; button.disabled = false; fetching = false; return;
-  }
-  button.textContent = `Đang gửi ${data.ratings.length} review...`;
-  void sendExtensionMessage<{ ok: boolean; sent?: number; analysisId?: string; error?: string }>(
-    { type: 'SEND_REVIEWS', ...ids, star: 0, ratings: data.ratings, productTitle: getProductTitle() } satisfies ExtensionMessage,
-  ).then(response => {
-      if (!response?.ok || !response.analysisId) throw Error(response?.error ?? 'Không tạo được job phân tích');
-      button.textContent = `Đã nhận ${response.sent} review. Đang chờ AI phân tích...`;
-      return followAnalysis(response.analysisId, button);
-    }).catch(error => {
-      button.textContent = error instanceof Error ? error.message : 'Không tải được kết quả phân tích';
-    }).finally(() => { button.disabled = false; fetching = false; });
-});
+function fetchStar(ids: NonNullable<ReturnType<typeof getIds>>, star: StarFilter) {
+  return new Promise<Extract<PageResult, {ok: true}>['ratings']>((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      window.removeEventListener('message', onResult);
+      reject(Error(`Hết thời gian lấy review ${star}★. Hãy thử lại.`));
+    }, 300_000);
+    function onResult(event: MessageEvent<PageResult>) {
+      const data = event.data;
+      if (event.source !== window || event.origin !== location.origin || data?.type !== 'SRA_RESULT'
+        || data.channel !== 'analyser' || data.shopid !== ids.shopid || data.itemid !== ids.itemid || data.star !== star) return;
+      clearTimeout(timeout);
+      window.removeEventListener('message', onResult);
+      if (data.ok) resolve(data.ratings);
+      else reject(Error(`Lỗi lấy review ${star}★. ${data.error}`));
+    }
+    window.addEventListener('message', onResult);
+    window.postMessage({ type: 'SRA_FETCH', channel: 'analyser', ...ids, max: REVIEW_LIMIT_PER_STAR, star } satisfies PageRequest, location.origin);
+  });
+}
 ensureButton(); setInterval(ensureButton, 1000);

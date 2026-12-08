@@ -14,11 +14,12 @@ def main():
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     config = PeftConfig.from_pretrained(args.adapter)
+    # Load on CPU without a device map so PEFT cannot redispatch or offload layers.
     base = AutoModelForCausalLM.from_pretrained(
-        config.base_model_name_or_path, device_map={"": "cpu"}, torch_dtype=torch.float32,
+        config.base_model_name_or_path, torch_dtype=torch.float16, low_cpu_mem_usage=True,
     )
-    model = PeftModel.from_pretrained(base, args.adapter).merge_and_unload(safe_merge=True)
-    model.to(dtype=torch.float16).save_pretrained(args.output)
+    model = PeftModel.from_pretrained(base, args.adapter, torch_device="cpu")
+    model.merge_and_unload(safe_merge=True).save_pretrained(args.output)
     AutoTokenizer.from_pretrained(args.adapter).save_pretrained(args.output)
 
 
