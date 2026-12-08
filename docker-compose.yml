@@ -24,10 +24,10 @@ services:
     build: ./ai-service
     environment:
       MODEL_DIR: /models/sentiment
-      ASPECT_MODEL: ${ASPECT_MODEL:-baseline}
+      ASPECT_MODEL: ${ASPECT_MODEL:-transformer}
       RELEVANCE_SUGGESTIONS: ${RELEVANCE_SUGGESTIONS:-1}
       CHAT_OLLAMA_URL: ${CHAT_OLLAMA_URL:-http://host.docker.internal:11434}
-      CHAT_OLLAMA_MODEL: ${CHAT_OLLAMA_MODEL:-}
+      CHAT_OLLAMA_MODEL: ${CHAT_OLLAMA_MODEL:-shopee-review-qwen}
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in .env}
     volumes:
       - ./ai-service/models/sentiment-17427:/models/sentiment:ro
