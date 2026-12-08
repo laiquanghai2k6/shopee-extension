@@ -22,11 +22,11 @@ Ghi từng ID vào `.env` ở thư mục gốc rồi chạy `docker compose up -
 
 | Tiện ích | Nút trên trang sản phẩm | Đích dữ liệu | Đăng nhập |
 | --- | --- | --- | --- |
-| Phân tích | Phân tích sản phẩm | Tối đa 500 review Shopee trả về cho sản phẩm → PostgreSQL → BullMQ → worker AI. Popup hiển thị số review có chữ, phân bố sao và kết quả. | Có |
+| Phân tích | Phân tích sản phẩm | Tối đa 1.000 review Shopee mỗi mức sao → PostgreSQL → BullMQ → worker AI. Popup hiển thị số review có chữ, phân bố sao và kết quả. | Có |
 | Thu thập | Thu thập review (chọn số sao) | Tối đa 1.000 review mỗi mức sao → chia file JSON trong `received/` | Không |
 
 Hai tiện ích dùng chung mã XHR lấy review, nhưng có kênh thông điệp riêng để không cùng tải một yêu cầu khi cài cả hai. File thu thập giữ dạng review Shopee gốc; `python ai-service/scripts/prepare_shopee.py` đọc các file JSON trong `received/` và loại trùng theo ID review.
 
 Endpoint `POST /api/v1/reviews/archive` không yêu cầu JWT nhưng chỉ nhận `Origin: chrome-extension://<COLLECTOR_EXTENSION_ID>`; backend Docker chỉ mở port 8000 trên `127.0.0.1`. Không công khai endpoint này trên Internet. Một lần thu thập lỗi giữa chừng có thể đã lưu một số file; chạy lại sẽ tạo file mới, bước chuẩn bị dữ liệu loại trùng.
 
-Worker dùng `ai-service` để nạp checkpoint cảm xúc Shopee; xem [hướng dẫn triển khai](../ai-service/README.md). Nếu service chưa chạy, job phân tích sẽ thất bại thay vì trả kết quả giả.
+Worker dùng `ai-service` để nạp checkpoint cảm xúc Shopee; xem [hướng dẫn cài bộ AI đã huấn luyện](../README.md#4-cài-model-và-chạy-dự-án). Nếu service chưa chạy, job phân tích sẽ thất bại thay vì trả kết quả giả.
