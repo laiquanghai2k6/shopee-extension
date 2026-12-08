@@ -20,8 +20,19 @@ REVIEW_MARKER = re.compile(r"\b(?:nhận được hàng|nhận hàng rồi|đã 
                            r"hàng bị|không ngon|rất ngon)\b")
 
 
+SALES_OFFER = re.compile(
+    r"\d[\d ]{0,8}\s*(?:k|đ|d|vnd)\b|\b(?:giá chỉ|gia chi|nhận bán|nhan ban)\b"
+)
+SELLER_INVITATION = re.compile(
+    r"\b(?:liên hệ|lien he|nhắn tin|nhan tin|inbox|ib|lh|gọi|goi)"
+    r" (?:cho )?(?:em|mình|minh|tôi|toi)\b"
+)
+
+
 def exclusion_reason(comment, product_title=None):
     text = normalized(comment)
+    if SALES_OFFER.search(text) and SELLER_INVITATION.search(text):
+        return "off_topic"
     if (FILM_ANNOUNCEMENT.search(text) and not REVIEW_MARKER.search(text)
             and not FOOD_CONTEXT.search(text)):
         return "off_topic"

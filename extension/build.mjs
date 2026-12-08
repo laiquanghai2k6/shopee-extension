@@ -18,6 +18,7 @@ for (const variant of [
   manifest.host_permissions = ['https://shopee.vn/*', `${origin}/*`];
   if (variant.channel === 'analyser') {
     await copyFile('popup.html', resolve(variant.out, 'popup.html'));
+    await copyFile('report.js', resolve(variant.out, 'report.js'));
     if (env.VITE_GOOGLE_CLIENT_ID && !env.VITE_GOOGLE_CLIENT_ID.startsWith('your-')) {
       manifest.oauth2 = { client_id: env.VITE_GOOGLE_CLIENT_ID, scopes: ['openid', 'email'] };
     }

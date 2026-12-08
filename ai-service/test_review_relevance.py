@@ -6,6 +6,8 @@ from review_relevance import exclusion_reason
 class ReviewRelevanceTest(unittest.TestCase):
     def test_reported_examples(self):
         cases = [
+            ("Capcutpro199k dùng 6 tháng bảo hành cho anh chị, liên hệ em", "off_topic"),
+            ("CapCut Pro gia chi 199k, ib minh", "off_topic"),
             ("Shop giao hàng nhanh, vỏ đẹp, màu son xinh xỉu. Mua đợt sale giá tốt "
              "lại còn được tặng 3 gói dầu gội và 1 cọ tán. Son chính hãng.",
              "different_product"),
@@ -22,6 +24,7 @@ class ReviewRelevanceTest(unittest.TestCase):
 
     def test_keeps_real_experiences(self):
         cases = [
+            "Mình mua 199k, shop bảo hành 6 tháng. Lúc bị lỗi mình liên hệ shop.",
             "Hơi ngọt",
             "Giao nhanh, hộp còn nguyên",
             "Đóng gói kỹ",

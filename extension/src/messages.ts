@@ -1,5 +1,5 @@
 export type Rating = Record<string, unknown>;
-export const ANALYSIS_REVIEW_LIMIT = 500;
+export const REVIEW_LIMIT_PER_STAR = 1000;
 export type Review = { shop_id: string; item_id: string; rating_id: string; rating_star: number; comment: string; author_username: string; ctime: number; has_media: boolean; like_count: number; variation: string | null };
 export type StarFilter = 0 | 1 | 2 | 3 | 4 | 5;
 export type PageRequest = { type: 'SRA_FETCH'; channel: 'analyser' | 'collector'; shopid: string; itemid: string; max: number; star: StarFilter };
@@ -9,4 +9,4 @@ export type ChatAnswer = {
   evidence: { rating_id: string; rating_star: number | null; comment: string }[];
   mode: 'llm' | 'extractive' | 'statistics' | 'insufficient';
 };
-export type ExtensionMessage = { type: 'SEND_REVIEWS'; shopid: string; itemid: string; star: StarFilter; ratings: Rating[]; productTitle?: string } | { type: 'LOGIN' | 'REGISTER'; email: string; password: string } | { type: 'GOOGLE_LOGIN' } | { type: 'ENSURE_SESSION' } | { type: 'ANALYSE'; itemid: string } | { type: 'GET_ANALYSIS'; id: string } | { type: 'ASK_REVIEWS'; id: string; question: string };
+export type ExtensionMessage = { type: 'SEND_REVIEWS'; shopid: string; itemid: string; star: StarFilter; ratings: Rating[] } | { type: 'LOGIN' | 'REGISTER'; email: string; password: string } | { type: 'GOOGLE_LOGIN' } | { type: 'ENSURE_SESSION' } | { type: 'ANALYSE'; itemid: string; ratingIds?: string[]; productTitle?: string; requestId?: string } | { type: 'GET_ANALYSIS'; id: string } | { type: 'ASK_REVIEWS'; id: string; question: string; previousQuestion?: string };

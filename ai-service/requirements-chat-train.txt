@@ -1,5 +1,8 @@
 # Install a CUDA-enabled PyTorch build before these dependencies.
 transformers==4.51.3
+# Trainer imports datasets when installed. Datasets 5.x requires Hub 1.x,
+# while this version of Transformers requires Hub <1.0.
+datasets==3.6.0
 accelerate==1.6.0
 peft==0.15.2
 bitsandbytes==0.46.1

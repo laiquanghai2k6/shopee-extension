@@ -5,7 +5,7 @@ import { db, pool } from './db';
 import { analyses, reviews } from './schema';
 import { AiClient, HttpAiClient } from './analyses';
 import { redis } from './platform';
-import { ANALYSIS_REVIEW_LIMIT, type AnalysisJob } from './analysis-input';
+import { ANALYSIS_REVIEW_LIMIT, REVIEW_LIMIT_PER_STAR, type AnalysisJob } from './analysis-input';
 
 if (!process.env.AI_SERVICE_URL || !process.env.AI_SERVICE_TOKEN) throw Error('AI_SERVICE_URL and AI_SERVICE_TOKEN are required for real analysis');
 const ai: AiClient = new HttpAiClient(process.env.AI_SERVICE_URL, process.env.AI_SERVICE_TOKEN);
@@ -15,15 +15,19 @@ const worker = new Worker<AnalysisJob>('analyses', async job => {
   await db.update(analyses).set({ status: 'running' }).where(eq(analyses.id, analysis.id));
   try {
     const { ratingIds, productTitle } = job.data;
-    const rows = await db.select({
+    const selectReviews = () => db.select({
       rating_id: reviews.ratingId, rating_star: reviews.ratingStar, comment: reviews.comment,
       ctime: reviews.ctime, has_media: reviews.hasMedia, like_count: reviews.likeCount,
-    }).from(reviews)
-      .where(and(eq(reviews.productId, analysis.productId), ratingIds && inArray(reviews.ratingId, ratingIds)))
-      .orderBy(desc(reviews.ctime), desc(reviews.id)).limit(ANALYSIS_REVIEW_LIMIT);
+    }).from(reviews);
+    const rows = ratingIds
+      ? await selectReviews().where(and(eq(reviews.productId, analysis.productId), inArray(reviews.ratingId, ratingIds)))
+        .orderBy(desc(reviews.ctime), desc(reviews.id)).limit(ANALYSIS_REVIEW_LIMIT)
+      : (await Promise.all([1, 2, 3, 4, 5].map(star => selectReviews()
+        .where(and(eq(reviews.productId, analysis.productId), eq(reviews.ratingStar, star)))
+        .orderBy(desc(reviews.ctime), desc(reviews.id)).limit(REVIEW_LIMIT_PER_STAR)))).flat();
     if (ratingIds && rows.length !== ratingIds.length) throw Error('The analysis review set is incomplete');
     const result = await ai.analyse(
-      rows.map(row => ({ ...row, ctime: Math.floor(row.ctime.getTime() / 1000) })),
+      rows.map(row => ({ ...row, comment: row.comment.slice(0, 1200), ctime: Math.floor(row.ctime.getTime() / 1000) })),
       productTitle,
     );
     await db.update(analyses).set({ status: 'done', result }).where(eq(analyses.id, analysis.id));

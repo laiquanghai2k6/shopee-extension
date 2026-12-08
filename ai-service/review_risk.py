@@ -118,10 +118,12 @@ class ReviewRiskModel:
                 raw += node["leaf_value"]
         return sigmoid(raw)
 
-    def summarize(self, rows):
+    def summarize(self, rows, scores=None):
         ranked = []
         for row, record in zip(rows, observe(rows), strict=True):
             score = self.score(record["features"])
+            if scores is not None:
+                scores[row["rating_id"]] = round(score, 3)
             if score >= self.threshold and record["reasons"]:
                 ranked.append({"rating_id": row["rating_id"], "comment": row["comment"][:240],
                                "reasons": record["reasons"], "score": round(score, 3)})
