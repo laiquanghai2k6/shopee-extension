@@ -129,7 +129,7 @@ paths:
       summary: Đẩy lô đánh giá (1–50 reviews) của một sản phẩm
       description: |
         Nhận batch từ 1 đến 50 review thuộc **cùng một sản phẩm** (`shop_id` và `item_id` giống nhau), thực hiện upsert theo `rating_id`.
-        Giới hạn 60 request/phút theo từng user.
+        Giới hạn 120 request/phút theo từng user.
       operationId: ingestReviews
       security:
         - BearerAuth: []
@@ -254,6 +254,25 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ItemId'
         - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                rating_ids:
+                  description: ID review đã lưu của sản phẩm. Nếu bỏ qua, worker lấy tối đa 1.000 review mới nhất cho từng mức sao trong DB.
+                  type: array
+                  minItems: 1
+                  maxItems: 5000
+                  items: { type: string, pattern: '^[0-9]{1,40}$' }
+                product_title:
+                  description: Tên sản phẩm tại thời điểm phân tích, dùng để lọc review nói về sản phẩm khác.
+                  type: string
+                  minLength: 1
+                  maxLength: 500
       responses:
         '202':
           description: Đã xếp hàng job phân tích
@@ -321,6 +340,58 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+
+  /api/v1/analyses/{id}/chat:
+    post:
+      tags: [analyses]
+      summary: Hỏi đáp trên mẫu review đã phân tích
+      operationId: askAnalysis
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 300, example: 'Đóng gói có chắc không?' }
+                previous_question: { type: string, maxLength: 300, description: 'Câu hỏi trước để hiểu câu hỏi nối tiếp.' }
+      responses:
+        '200':
+          description: Câu trả lời và tối đa bốn review dẫn chứng
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [answer, evidence, mode, retrieval]
+                properties:
+                  answer: { type: string }
+                  mode: { type: string, enum: [llm, extractive, statistics, insufficient] }
+                  retrieval: { type: string, enum: [hybrid, lexical, none] }
+                  evidence:
+                    type: array
+                    maxItems: 4
+                    items:
+                      type: object
+                      required: [rating_id, rating_star, comment]
+                      properties:
+                        rating_id: { type: string }
+                        rating_star: { type: integer, minimum: 1, maximum: 5, nullable: true }
+                        comment: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableContent' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /livez:
     get:
@@ -538,25 +609,241 @@ components:
 
     AnalysisResult:
       type: object
-      required: [sentiment, fake_score, evidence]
+      required: [sentiment, total, skipped, counts, evidence, review_warnings]
       properties:
-        sentiment: { type: string, example: positive }
-        fake_score: { type: number, minimum: 0, maximum: 1, example: 0 }
+        sentiment: { type: string, enum: [positive, neutral, negative, mixed, unknown] }
+        total: { type: integer, minimum: 0 }
+        skipped:
+          description: Số review rỗng hoặc bị loại bởi bộ lọc ngữ cảnh.
+          type: integer
+          minimum: 0
+        review_filter:
+          type: object
+          required: [empty_count, reason_counts, examples]
+          properties:
+            empty_count: { type: integer, minimum: 0 }
+            reason_counts:
+              type: object
+              required: [different_product, off_topic, order_message]
+              properties:
+                different_product: { type: integer, minimum: 0 }
+                off_topic: { type: integer, minimum: 0 }
+                order_message: { type: integer, minimum: 0 }
+            examples:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                required: [rating_id, comment, reason]
+                properties:
+                  rating_id: { type: string }
+                  comment: { type: string }
+                  reason: { type: string, enum: [different_product, off_topic, order_message] }
+        counts:
+          $ref: '#/components/schemas/SentimentCounts'
+        star_counts:
+          description: Số review của từng mức sao trong toàn bộ mẫu, kể cả review rỗng hoặc bị lọc.
+          type: object
+          additionalProperties: false
+          required: ['1', '2', '3', '4', '5']
+          properties:
+            '1': { type: integer, minimum: 0 }
+            '2': { type: integer, minimum: 0 }
+            '3': { type: integer, minimum: 0 }
+            '4': { type: integer, minimum: 0 }
+            '5': { type: integer, minimum: 0 }
         evidence:
           type: array
-          items: { type: string }
-          description: Danh sách `rating_id` làm dẫn chứng
+          items:
+            $ref: '#/components/schemas/SentimentEvidence'
+        aspects:
+          type: object
+          required: [price, quality, delivery, packaging, shop]
+          properties:
+            price: { $ref: '#/components/schemas/AspectResult' }
+            quality: { $ref: '#/components/schemas/AspectResult' }
+            delivery: { $ref: '#/components/schemas/AspectResult' }
+            packaging: { $ref: '#/components/schemas/AspectResult' }
+            shop: { $ref: '#/components/schemas/AspectResult' }
+        review_relevance:
+          type: object
+          description: Gợi ý E5 trên các review đang được dùng để phân tích.
+          required: [review_count, flagged_count, examples]
+          properties:
+            review_count: { type: integer, minimum: 0 }
+            flagged_count: { type: integer, minimum: 0 }
+            examples:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                required: [rating_id, comment, score]
+                properties:
+                  rating_id: { type: string }
+                  comment: { type: string }
+                  score: { type: number, minimum: 0, maximum: 1 }
+        review_risk:
+          type: object
+          description: Xếp hạng review theo tín hiệu cần kiểm tra.
+          required: [model, review_count, flagged_count, examples]
+          properties:
+            model: { type: string, enum: [logistic, lightgbm] }
+            review_count: { type: integer, minimum: 0 }
+            flagged_count: { type: integer, minimum: 0 }
+            examples:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                required: [rating_id, comment, score, reasons]
+                properties:
+                  rating_id: { type: string }
+                  comment: { type: string }
+                  score: { type: number, minimum: 0, maximum: 1, description: Điểm ưu tiên kiểm tra }
+                  reasons:
+                    type: array
+                    items: { type: string, enum: [duplicate_text, near_duplicate, generic_text, posting_burst] }
+        review_warnings:
+          type: object
+          required: [warning_count, reason_counts, examples]
+          properties:
+            warning_count: { type: integer, minimum: 0 }
+            reason_counts:
+              type: object
+              properties:
+                duplicate_text: { type: integer, minimum: 0 }
+                generic_text: { type: integer, minimum: 0 }
+                rating_text_mismatch: { type: integer, minimum: 0 }
+            examples:
+              type: array
+              items:
+                type: object
+                required: [rating_id, comment, reasons]
+                properties:
+                  rating_id: { type: string }
+                  comment: { type: string }
+                  reasons:
+                    type: array
+                    items: { type: string, enum: [duplicate_text, generic_text, rating_text_mismatch] }
+
+    SentimentCounts:
+      type: object
+      required: [negative, neutral, positive]
+      properties:
+        negative: { type: integer, minimum: 0 }
+        neutral: { type: integer, minimum: 0 }
+        positive: { type: integer, minimum: 0 }
+        insufficient: { type: integer, minimum: 0 }
+
+    SentimentEvidence:
+      type: object
+      required: [rating_id, label, comment]
+      properties:
+        rating_id: { type: string }
+        label: { type: string, enum: [negative, neutral, positive] }
+        comment: { type: string }
+
+    AspectResult:
+      type: object
+      required: [counts, evidence]
+      properties:
+        counts:
+          allOf:
+            - $ref: '#/components/schemas/SentimentCounts'
+            - type: object
+              required: [not_mentioned]
+              properties:
+                not_mentioned: { type: integer, minimum: 0 }
+        evidence:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/SentimentEvidence'
 
     AnalysisDetailResponse:
       type: object
-      required: [id, status, result]
+      required: [id, status, result, chat_available, analysis]
       properties:
         id: { type: string, format: uuid }
         status: { type: string, enum: [queued, running, done, failed], example: done }
+        chat_available: { type: boolean, description: 'Bản phân tích có mẫu review dùng cho hỏi đáp.' }
         result:
           allOf:
             - $ref: '#/components/schemas/AnalysisResult'
           nullable: true
+        analysis:
+          type: object
+          nullable: true
+          description: Báo cáo của mẫu đã phân tích khi job hoàn tất.
+          required: [scope, sentiment, aspects, productAspects, issues, integrity, offTopic, samples]
+          properties:
+            scope:
+              type: object
+              required: [collected, analyzed, skippedEmpty, excluded, perStarCap]
+              properties:
+                collected: { type: integer, minimum: 0 }
+                analyzed: { type: integer, minimum: 0 }
+                skippedEmpty: { type: integer, minimum: 0 }
+                excluded: { type: integer, minimum: 0 }
+                perStarCap: { type: integer, minimum: 1 }
+                stars: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+            sentiment:
+              type: object
+              required: [positive, neutral, negative, insufficient]
+              properties:
+                positive: { type: integer, minimum: 0 }
+                neutral: { type: integer, minimum: 0 }
+                negative: { type: integer, minimum: 0 }
+                insufficient: { type: integer, minimum: 0 }
+            aspects: { type: array, items: { $ref: '#/components/schemas/ReportAspect' } }
+            productAspects: { type: array, items: { $ref: '#/components/schemas/ReportAspect' } }
+            issues:
+              type: array
+              items:
+                type: object
+                required: [aspect, text]
+                properties:
+                  aspect: { type: string }
+                  text: { type: string }
+            integrity:
+              type: object
+              required: [flagged, flaggedBase, signals, groups]
+              properties:
+                flagged: { type: integer, minimum: 0 }
+                flaggedBase: { type: integer, minimum: 0, description: Bằng scope.analyzed. }
+                signals:
+                  type: array
+                  items:
+                    type: object
+                    required: [label, count]
+                    properties:
+                      label: { type: string }
+                      count: { type: integer, minimum: 0 }
+                groups:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, copies, topScore, summary]
+                    properties:
+                      id: { type: string }
+                      copies: { type: integer, minimum: 2 }
+                      topScore: { type: number, nullable: true, minimum: 0, maximum: 1 }
+                      summary: { type: string }
+            offTopic: { type: integer, minimum: 0, description: Số review nghi lạc đề trong scope.analyzed. }
+            samples:
+              type: object
+              required: [positive, neutral, negative, insufficient]
+              additionalProperties: { type: array, items: { type: string }, maxItems: 2 }
+
+    ReportAspect:
+      type: object
+      required: [label, total, pos, neu, neg]
+      properties:
+        label: { type: string }
+        total: { type: integer, minimum: 0 }
+        pos: { type: integer, minimum: 0 }
+        neu: { type: integer, minimum: 0 }
+        neg: { type: integer, minimum: 0 }
 
     ProblemDetails:
       type: object

@@ -16,7 +16,7 @@ from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data/clean/shopee.jsonl"
-DEST = ROOT / "models/sentiment"
+DEST = ROOT / "models/sentiment-17427"
 BASE = "xlm-roberta-base"
 NAMES = {0: "tiêu cực", 1: "trung tính", 2: "tích cực"}
 

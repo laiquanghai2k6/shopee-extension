@@ -1,16 +1,25 @@
 import type { PageRequest, PageResult, Rating, StarFilter } from './messages';
+import { observeProduct } from './product';
 declare const __SRA_CHANNEL__: 'analyser' | 'collector';
+if (__SRA_CHANNEL__ === 'analyser') observeProduct();
 
 // This code runs in MAIN world so XHR uses the Shopee page context and cookies.
 function xhrGet(url: string): Promise<{ error?: number; data?: { ratings?: Rating[] } }> {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
     x.open('GET', url);
+    x.timeout = 15000;
     x.setRequestHeader('x-api-source', 'pc');
     x.setRequestHeader('x-shopee-language', 'vi');
     x.setRequestHeader('x-requested-with', 'XMLHttpRequest');
-    x.onload = () => { try { resolve(JSON.parse(x.responseText)); } catch (e) { reject(e); } };
-    x.onerror = () => reject(new Error('network'));
+    x.onload = () => {
+      try {
+        if (x.status < 200 || x.status >= 300) throw Error(`Shopee trả về HTTP ${x.status}`);
+        resolve(JSON.parse(x.responseText));
+      } catch (error) { reject(error); }
+    };
+    x.onerror = () => reject(Error('Không kết nối được với Shopee'));
+    x.ontimeout = () => reject(Error('Shopee phản hồi quá chậm. Hãy thử lại.'));
     x.send();
   });
 }

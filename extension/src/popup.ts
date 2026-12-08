@@ -1,20 +1,44 @@
-import type { ExtensionMessage } from './messages';
+import type { ChatAnswer, ExtensionMessage } from './messages';
+
+type Aspect = { label: string; total: number; pos: number; neu: number; neg: number };
+type Sentiment = 'positive' | 'neutral' | 'negative' | 'insufficient';
+type AnalysisReport = {
+  scope: {
+    collected: number; analyzed: number; skippedEmpty: number; excluded: number;
+    perStarCap: number; stars?: Record<string, number>;
+  };
+  sentiment: Record<Sentiment, number>;
+  aspects: Aspect[];
+  productAspects: Aspect[];
+  issues: { aspect: string; text: string }[];
+  integrity: {
+    flagged: number; flaggedBase: number;
+    signals: { label: string; count: number }[];
+    groups: { id: string; copies: number; topScore: number | null; summary: string }[];
+  };
+  offTopic: number;
+  samples: Record<Sentiment, string[]>;
+};
+
+declare const ReviewReport: {
+  buildReport(analysis: AnalysisReport): unknown;
+  renderReport(report: unknown): string;
+};
 
 type Analysis = {
   id?: string;
   status?: string;
-  result?: {
-    sentiment: string;
-    total: number;
-    skipped: number;
-    counts: { negative: number; neutral: number; positive: number };
-    evidence: { rating_id: string; label: string; comment: string }[];
-  } | null;
+  chat_available?: boolean;
+  analysis?: AnalysisReport | null;
 };
-type Reply = { ok: boolean; error?: string; data?: Analysis };
+type Reply<Data> = { ok: boolean; error?: string; data?: Data };
 const $ = (id: string) => document.getElementById(id)!;
 const authSubmit = $('auth-submit') as HTMLButtonElement;
 const analyseButton = $('analyse') as HTMLButtonElement;
+const chatQuestion = $('chat-question') as HTMLInputElement;
+const chatSubmit = $('chat-submit') as HTMLButtonElement;
+let chatAnalysisId: string | undefined;
+let previousQuestion: string | undefined;
 let authMode: 'LOGIN' | 'REGISTER' = 'LOGIN';
 let refreshing = false;
 
@@ -38,64 +62,110 @@ function setAuthMode(mode: typeof authMode) {
   showError();
 }
 
-function send(message: ExtensionMessage): Promise<Reply> {
+function send<Data = Analysis>(message: ExtensionMessage): Promise<Reply<Data>> {
   return chrome.runtime.sendMessage(message);
 }
 
-function renderResult(analysis: Analysis) {
+function setChat(analysis?: Analysis) {
+  const visible = analysis?.status === 'done';
+  const id = visible && analysis.chat_available ? analysis.id : undefined;
+  $('chat').hidden = !visible;
+  $('chat-form').hidden = !id;
+  $('chat-unavailable').hidden = !visible || Boolean(id);
+  if (chatAnalysisId !== id) {
+    chatAnalysisId = id;
+    previousQuestion = undefined;
+    chatQuestion.value = '';
+    chatSubmit.disabled = false;
+    $('chat-output').replaceChildren();
+  }
+}
+
+$('chat-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const id = chatAnalysisId;
+  const question = chatQuestion.value.trim();
+  if (!id || !question || chatSubmit.disabled) return;
+  const output = $('chat-output');
+  chatSubmit.disabled = true;
+  const turn = document.createElement('div');
+  turn.className = 'answer';
+  const questionLine = document.createElement('strong');
+  questionLine.textContent = question;
+  const text = document.createElement('p');
+  text.textContent = 'Đang tìm thông tin để trả lời…';
+  turn.append(questionLine, text);
+  output.append(turn);
+  if (output.childElementCount > 6) output.firstElementChild?.remove();
+  try {
+    const response = await send<ChatAnswer>({ type: 'ASK_REVIEWS', id, question, previousQuestion });
+    if (id !== chatAnalysisId || (await chrome.storage.local.get('analysisId')).analysisId !== id) return;
+    if (!response.ok || !response.data) throw Error(response.error ?? 'Hỏi đáp đang tạm gián đoạn.');
+    const followUp = /^(?:còn )?(?:(?:có )?bao nhiêu(?: (?:người|review|đánh giá)(?: (?:nói|thấy|nhắc đến) (?:vậy|thế))?)?|(?:chiếm )?bao nhiêu phần trăm|có nhiều không)[?.!]*$/i;
+    if (!followUp.test(question)) previousQuestion = question;
+    const { answer, evidence, mode, product_evidence: productEvidence = [] } = response.data;
+    if (chatQuestion.value.trim() === question) chatQuestion.value = '';
+    text.textContent = answer;
+    if (productEvidence.length) {
+      const sources = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = 'Xem thông tin từ trang sản phẩm Shopee';
+      const list = document.createElement('ul');
+      for (const source of productEvidence) {
+        const item = document.createElement('li');
+        item.textContent = `[Shopee ${source.id}] ${source.text}`;
+        list.append(item);
+      }
+      sources.append(heading, list);
+      turn.append(sources);
+    } else if (mode === 'product') {
+      const source = document.createElement('small');
+      source.textContent = 'Nguồn từ trang sản phẩm Shopee tại thời điểm phân tích';
+      turn.append(source);
+    }
+    if (evidence.length) {
+      const sources = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = `Xem ${evidence.length} review dẫn chứng`;
+      const list = document.createElement('ul');
+      for (const review of evidence) {
+        const item = document.createElement('li');
+        const rating = review.rating_star ? ` · ${review.rating_star}★` : '';
+        item.textContent = `#${review.rating_id}${rating}`;
+        list.append(item);
+      }
+      sources.append(heading, list);
+      turn.append(sources);
+    }
+  } catch (error) {
+    if (id === chatAnalysisId) text.textContent = error instanceof Error ? error.message : 'Hỏi đáp đang tạm gián đoạn.';
+  } finally {
+    if (id === chatAnalysisId) chatSubmit.disabled = false;
+  }
+});
+
+function renderResult(job: Analysis) {
   const panel = $('result');
   panel.hidden = false;
-  panel.replaceChildren();
+  const { analysis } = job;
+  if (analysis) {
+    panel.innerHTML = ReviewReport.renderReport(ReviewReport.buildReport(analysis));
+    return;
+  }
   const title = document.createElement('strong');
   title.className = 'result-title';
-  title.textContent = ({
+  const statusText: Record<string, string> = {
     queued: 'Đang chờ phân tích',
     running: 'Đang phân tích',
-    done: 'Kết quả phân tích',
+    done: 'Chưa có báo cáo',
     failed: 'Phân tích thất bại',
-  } as Record<string, string>)[analysis.status ?? ''] ?? 'Đang tải kết quả';
-  panel.append(title);
-
-  if (!analysis.result) {
-    const p = document.createElement('p');
-    p.textContent = analysis.status === 'failed'
-      ? 'Vui lòng thử tạo phân tích mới.'
-      : 'Kết quả sẽ tự cập nhật khi worker xử lý xong.';
-    panel.append(p);
-    return;
-  }
-
-  if (!analysis.result.counts) {
-    const old = document.createElement('p');
-    old.textContent = 'Kết quả cũ. Hãy phân tích lại để dùng model Shopee.';
-    panel.append(old);
-    return;
-  }
-  const sentiment = ({ positive: 'Tích cực', negative: 'Tiêu cực', neutral: 'Trung tính', mixed: 'Hỗn hợp', unknown: 'Chưa đủ dữ liệu' } as Record<string, string>)[analysis.result.sentiment] ?? analysis.result.sentiment;
-  const summary = document.createElement('p');
-  summary.textContent = `Xu hướng: ${sentiment} · ${analysis.result.total} review có nội dung`;
-  panel.append(summary);
-  const counts = document.createElement('p');
-  counts.textContent = `Tích cực ${analysis.result.counts.positive} · Trung tính ${analysis.result.counts.neutral} · Tiêu cực ${analysis.result.counts.negative}`;
-  panel.append(counts);
-  if (analysis.result.skipped) {
-    const skipped = document.createElement('p');
-    skipped.textContent = `Bỏ qua ${analysis.result.skipped} review không có nội dung.`;
-    panel.append(skipped);
-  }
-  if (analysis.result.evidence?.length) {
-    const heading = document.createElement('strong');
-    heading.textContent = 'Review minh họa';
-    panel.append(heading);
-    const list = document.createElement('ul');
-    for (const review of analysis.result.evidence) {
-      const item = document.createElement('li');
-      const label = ({ positive: 'Tích cực', negative: 'Tiêu cực', neutral: 'Trung tính' } as Record<string, string>)[review.label] ?? review.label;
-      item.textContent = `${label}: “${review.comment}”`;
-      list.append(item);
-    }
-    panel.append(list);
-  }
+  };
+  title.textContent = statusText[job.status ?? ''] ?? 'Đang tải kết quả';
+  const message = document.createElement('p');
+  message.textContent = job.status === 'done' || job.status === 'failed'
+    ? 'Hãy phân tích lại sản phẩm để tạo báo cáo.'
+    : 'Kết quả sẽ tự cập nhật khi phân tích xong.';
+  panel.replaceChildren(title, message);
 }
 
 async function refresh() {
@@ -106,7 +176,7 @@ async function refresh() {
     const showAuth = mode !== 'account' || !jwt;
     $('auth-section').hidden = !showAuth;
     $('dashboard').hidden = showAuth || !jwt;
-    if (showAuth || !jwt) return;
+    if (showAuth || !jwt) { setChat(); return; }
     $('account-email').textContent = email ?? 'Tài khoản đã đăng nhập';
     $('sent-count').textContent = String(sentCount ?? 0);
     $('product').textContent = lastItemId
@@ -114,9 +184,14 @@ async function refresh() {
       : 'Mở trang sản phẩm rồi bấm “Phân tích sản phẩm”.';
     analyseButton.hidden = !lastItemId || !sentCount;
     $('result').hidden = !analysisId;
+    if (!analysisId || (chatAnalysisId && chatAnalysisId !== analysisId)) setChat();
     if (analysisId) {
       const response = await send({ type: 'GET_ANALYSIS', id: analysisId });
-      if (response.ok && response.data) renderResult(response.data);
+      if ((await chrome.storage.local.get('analysisId')).analysisId !== analysisId) return;
+      if (response.ok && response.data) {
+        setChat(response.data);
+        renderResult(response.data);
+      }
       else showError(response.error ?? 'Không tải được kết quả phân tích.');
     }
   } catch (error) {
@@ -180,7 +255,7 @@ analyseButton.addEventListener('click', async () => {
     showError(error instanceof Error ? error.message : 'Không kết nối được với máy chủ.');
   } finally {
     analyseButton.disabled = false;
-    analyseButton.textContent = 'Phân tích sản phẩm này';
+    analyseButton.textContent = 'Phân tích lại mẫu đã lưu';
   }
 });
 chrome.storage.onChanged.addListener(() => { void refresh(); });
