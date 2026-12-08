@@ -81,6 +81,7 @@ if (!(Test-Path .\ai-service\.setup-venv\Scripts\python.exe)) { python -m venv .
 .\ai-service\.setup-venv\Scripts\python.exe -m pip install 'huggingface_hub>=1.0,<2'
 .\ai-service\.setup-venv\Scripts\hf.exe auth login
 .\ai-service\setup.ps1
+docker compose up -d --build
 ```
 
 Nếu máy chỉ có Python Launcher, thay `python` bằng `py -3`. Có thể cấp token bằng biến môi trường `HF_TOKEN` của phiên PowerShell. Giữ token khỏi source, `.env` dự án và tham số dòng lệnh.
