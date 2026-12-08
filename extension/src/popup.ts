@@ -93,7 +93,7 @@ $('chat-form').addEventListener('submit', async event => {
   const questionLine = document.createElement('strong');
   questionLine.textContent = question;
   const text = document.createElement('p');
-  text.textContent = 'Đang tìm review liên quan…';
+  text.textContent = 'Đang tìm thông tin để trả lời…';
   turn.append(questionLine, text);
   output.append(turn);
   if (output.childElementCount > 6) output.firstElementChild?.remove();
@@ -103,8 +103,26 @@ $('chat-form').addEventListener('submit', async event => {
     if (!response.ok || !response.data) throw Error(response.error ?? 'Hỏi đáp đang tạm gián đoạn.');
     const followUp = /^(?:còn )?(?:(?:có )?bao nhiêu(?: (?:người|review|đánh giá)(?: (?:nói|thấy|nhắc đến) (?:vậy|thế))?)?|(?:chiếm )?bao nhiêu phần trăm|có nhiều không)[?.!]*$/i;
     if (!followUp.test(question)) previousQuestion = question;
-    const { answer, evidence } = response.data;
+    const { answer, evidence, mode, product_evidence: productEvidence = [] } = response.data;
+    if (chatQuestion.value.trim() === question) chatQuestion.value = '';
     text.textContent = answer;
+    if (productEvidence.length) {
+      const sources = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = 'Xem thông tin từ trang sản phẩm Shopee';
+      const list = document.createElement('ul');
+      for (const source of productEvidence) {
+        const item = document.createElement('li');
+        item.textContent = `[Shopee ${source.id}] ${source.text}`;
+        list.append(item);
+      }
+      sources.append(heading, list);
+      turn.append(sources);
+    } else if (mode === 'product') {
+      const source = document.createElement('small');
+      source.textContent = 'Nguồn từ trang sản phẩm Shopee tại thời điểm phân tích';
+      turn.append(source);
+    }
     if (evidence.length) {
       const sources = document.createElement('details');
       const heading = document.createElement('summary');

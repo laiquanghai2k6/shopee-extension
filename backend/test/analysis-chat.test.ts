@@ -95,4 +95,27 @@ describe('analysis review chat', () => {
     await expect(controller.chat(id, { question: 'Đóng gói?' }, request('owner'), response()))
       .rejects.toMatchObject({ status: 409 });
   });
+
+  it('uses the saved product listing for chat and keeps it out of polling responses', async () => {
+    const product_info = { shop_id: '1', item_id: '2', description: 'Mỗi gói có 10 cây.' };
+    dependencies.loadRows.mockResolvedValue([{ id, ownerId: 'owner', status: 'done', result: {
+      counts, chat_corpus: corpus, product_info,
+    } }]);
+    vi.stubEnv('AI_CHAT_URL', 'http://ai-service:9000/chat');
+    vi.stubEnv('AI_SERVICE_TOKEN', 'unit-test-token');
+    const expected = {
+      answer: 'Mỗi gói có 10 cây. [Shopee P1]', evidence: [],
+      product_evidence: [{ id: 'P1', text: product_info.description }],
+      mode: 'llm', retrieval: 'lexical',
+    };
+    const fetchAI = vi.fn(async (_url: string, options: RequestInit) => {
+      expect(JSON.parse(options.body as string).product_info).toEqual(product_info);
+      return new globalThis.Response(JSON.stringify(expected));
+    });
+    vi.stubGlobal('fetch', fetchAI);
+    expect((await controller.get(id, request('owner'), response()))?.result).toEqual({ counts });
+    await expect(controller.chat(id, { question: 'Mua được mấy cây?' }, request('owner'), response()))
+      .resolves.toEqual(expected);
+    expect(fetchAI).toHaveBeenCalledOnce();
+  });
 });

@@ -1,5 +1,7 @@
 import type { PageRequest, PageResult, Rating, StarFilter } from './messages';
+import { observeProduct } from './product';
 declare const __SRA_CHANNEL__: 'analyser' | 'collector';
+if (__SRA_CHANNEL__ === 'analyser') observeProduct();
 
 // This code runs in MAIN world so XHR uses the Shopee page context and cookies.
 function xhrGet(url: string): Promise<{ error?: number; data?: { ratings?: Rating[] } }> {

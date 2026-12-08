@@ -7,7 +7,7 @@ import { db } from './db';
 import { analyses } from './schema';
 import { AuthRequest, JwtGuard, parse } from './auth';
 import { z } from 'zod';
-import { ANALYSIS_REVIEW_LIMIT } from './analysis-input';
+import { ANALYSIS_REVIEW_LIMIT, type ProductInfo } from './analysis-input';
 import { enforceRate } from './platform';
 import { buildAnalysisSummary } from './analysis-summary';
 
@@ -69,7 +69,11 @@ const chatRequest = z.strictObject({ question: questionText, previous_question: 
 const chatResponse = z.strictObject({
   answer: z.string().min(1).max(2500),
   evidence: z.array(chatReview).max(4),
-  mode: z.enum(['llm', 'extractive', 'statistics', 'insufficient']),
+  product_evidence: z.array(z.strictObject({
+    id: z.string().regex(/^P[1-9]\d*$/),
+    text: z.string().min(1).max(360),
+  })).max(3).optional(),
+  mode: z.enum(['llm', 'extractive', 'statistics', 'insufficient', 'product']),
   retrieval: z.enum(['hybrid', 'lexical', 'none']),
 });
 const count = z.number().int().nonnegative();
@@ -100,6 +104,7 @@ export type AiResult = {
   review_risk?: z.infer<typeof reviewRisk>;
   review_relevance?: z.infer<typeof reviewRelevance>;
   chat_corpus?: z.infer<typeof chatCorpus>;
+  product_info?: ProductInfo;
   report_details?: z.infer<typeof reportDetails>;
 };
 type AiReview = { rating_id: string; rating_star: number; comment: string;
@@ -150,7 +155,7 @@ export class AnalysesController {
   @ApiResponse({ status: 200, description: 'Analysis status and result (owner only)' })
   async get(@Param('id') id: string, @Req() req: AuthRequest, @Res({ passthrough: true }) res: Response) {
     const row = await this.ownedAnalysis(id, req.userId);
-    const { chat_corpus, ...summary } = row.result ?? {};
+    const { chat_corpus, product_info, ...summary } = row.result ?? {};
     const result = {
       id: row.id, status: row.status, result: row.result ? summary : null, chat_available: Boolean(chat_corpus),
       analysis: row.status === 'done' && row.result ? buildAnalysisSummary(row.result) : null,
@@ -180,6 +185,7 @@ export class AnalysesController {
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
         body: JSON.stringify({
           question, previous_question, corpus: row.result.chat_corpus, counts: row.result.counts,
+          product_info: row.result.product_info,
           summary: { star_counts: row.result.star_counts, aspects: row.result.aspects, taste: row.result.taste },
         }),
         signal: AbortSignal.timeout(24000),

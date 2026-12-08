@@ -234,11 +234,13 @@ async def chat_endpoint(request: Request):
     data = await request_data(request, MAX_CHAT_BYTES)
     corpus, counts = data.get("corpus"), data.get("counts")
     summary = data.get("summary") or {}
+    product_info = data.get("product_info")
     if (not isinstance(corpus, dict) or not isinstance(corpus.get("reviews"), list)
             or (corpus.get("product_title") is not None
                 and (not isinstance(corpus["product_title"], str) or len(corpus["product_title"]) > 500))
             or len(corpus["reviews"]) > MAX_REVIEWS
             or not isinstance(summary, dict)
+            or (product_info is not None and not isinstance(product_info, dict))
             or not isinstance(counts, dict) or not set(LABELS) <= counts.keys() <= set(REPORT_LABELS)
             or any(type(value) is not int or value < 0 for value in counts.values())):
         raise HTTPException(400, "Invalid analysis snapshot")
@@ -255,7 +257,7 @@ async def chat_endpoint(request: Request):
             "reviews": [{key: row.get(key) for key in ("rating_id", "rating_star", "comment")}
                         for row in corpus["reviews"]],
             "product_title": corpus.get("product_title"),
-        }, counts, summary, data.get("previous_question"))
+        }, counts, summary, data.get("previous_question"), product_info)
     except (ValueError, TypeError, KeyError) as error:
         raise HTTPException(400, str(error)) from error
 
