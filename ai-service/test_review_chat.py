@@ -1,8 +1,10 @@
+import io
+import json
 import threading
 import unittest
 from unittest.mock import patch
 
-from review_chat import INSUFFICIENT, ReviewChat, claims_answer, new_corpus
+from review_chat import INSUFFICIENT, ReviewChat, cited_product_claims, claims_answer, new_corpus
 
 
 COUNTS = {"positive": 1, "neutral": 0, "negative": 1}
@@ -33,7 +35,7 @@ class ReviewChatTest(unittest.TestCase):
         self.assertEqual(result["mode"], "insufficient")
 
     def test_keeps_retrieved_reviews_when_model_abstains(self):
-        with patch.object(self.chat, "_generate", return_value=(INSUFFICIENT, [])) as generate:
+        with patch.object(self.chat, "_generate", return_value=("", [], [])) as generate:
             answer = self.chat.answer("Hộp có bọc chống sốc không?", self.corpus, COUNTS)
         generate.assert_called_once()
         self.assertEqual(answer["mode"], "extractive")
@@ -160,6 +162,95 @@ class ReviewChatTest(unittest.TestCase):
         question = "Dung lượng pin bao nhiêu mAh?"
         self.assertEqual(self.chat.answer(question, other, COUNTS)["evidence"][0]["rating_id"], "999")
         self.assertEqual(self.chat.answer(question, self.corpus, COUNTS)["evidence"], [])
+
+    def test_package_quantity_uses_listing_even_with_no_review_evidence(self):
+        corpus = new_corpus("Lạp xưởng", [])
+        info = {"title": "Lạp xưởng", "description": "Quy cách: mỗi gói có 10 cây."}
+        answer = self.chat.answer("Mua lạp xưởng này được mấy cái?", corpus, COUNTS, product_info=info)
+        self.assertEqual(answer["mode"], "product")
+        self.assertIn("10 cây", answer["answer"])
+        self.assertEqual(answer["evidence"], [])
+
+    def test_weight_alone_does_not_imply_piece_count(self):
+        info = {"title": "Lạp xưởng 500 g", "description": "Khối lượng tịnh 500 g.", "stock": 99}
+        answer = self.chat.answer("Mua lạp xưởng này được mấy cái?", self.corpus, COUNTS, product_info=info)
+        self.assertIn("500 g", answer["answer"])
+        self.assertIn("Chưa thấy số lượng", answer["answer"])
+        self.assertNotIn("99", answer["answer"])
+
+    def test_variant_quantity_only_narrows_when_the_question_names_a_variant(self):
+        info = {"options": ["250 g - 5 cây", "500 g - 10 cây"]}
+        answer = self.chat.answer("Mua được mấy cây?", self.corpus, COUNTS, product_info=info)
+        self.assertIn("5 cây", answer["answer"])
+        self.assertIn("10 cây", answer["answer"])
+        answer = self.chat.answer("Mua loại 500g được mấy cây?", self.corpus, COUNTS, product_info=info)
+        self.assertIn("10 cây", answer["answer"])
+        self.assertNotIn("5 cây", answer["answer"])
+
+    def test_listing_does_not_override_review_statistics(self):
+        summary = {"star_counts": {"5": 2}}
+        info = {"rating": 4.8, "price_vnd": 50000, "max_price_vnd": 90000}
+        answer = self.chat.answer("Có bao nhiêu review 5 sao?", self.corpus, COUNTS, summary, product_info=info)
+        self.assertEqual(answer["mode"], "statistics")
+        self.assertIn("2/2", answer["answer"])
+        answer = self.chat.answer("Giá bao nhiêu?", self.corpus, COUNTS, product_info=info)
+        self.assertEqual(answer["mode"], "product")
+        self.assertIn("50.000 ₫ đến 90.000 ₫", answer["answer"])
+
+    def test_joint_chat_sends_both_sources_and_displays_their_own_citations(self):
+        chat = ReviewChat(None, threading.Lock(), "http://ollama.test", "test-model")
+        corpus = new_corpus("Lạp xưởng", [
+            {"rating_id": "101", "rating_star": 2, "comment": "Mở gói ra đếm chỉ thấy có 8 cây thôi."},
+            {"rating_id": "102", "rating_star": 5, "comment": "Giao hàng nhanh."},
+        ])
+        info = {"description": "Quy cách mỗi gói gồm 10 cây. Nướng bằng nồi chiên trong 8 phút."}
+
+        def ollama(request, timeout):
+            payload = json.loads(request.data)
+            context = json.loads(payload["messages"][-1]["content"])
+            self.assertIn("10 cây", context["product_passages"][0]["text"])
+            self.assertEqual([row["rating_id"] for row in context["reviews"]], ["101"])
+            result = {
+                "product_claims": [{"text": "Một gói có 10 cây", "product_ids": [context["product_passages"][0]["id"]]}],
+                "claims": [{"text": "kể chỉ đếm được 8 cây khi mở gói", "review_ids": ["101"]}],
+            }
+            return io.StringIO(json.dumps({"message": {"content": json.dumps(result)}}))
+
+        with patch("review_chat.urlopen", side_effect=ollama):
+            answer = chat.answer("Shop ghi gói mấy cây, người mua có nhận thiếu không?", corpus, COUNTS,
+                                 product_info=info)
+        self.assertEqual(answer["mode"], "llm")
+        self.assertIn("10 cây", answer["answer"])
+        self.assertIn("[Shopee P1]", answer["answer"])
+        self.assertIn("1 review kể chỉ đếm được 8 cây", answer["answer"])
+        self.assertIn("[review #101]", answer["answer"])
+        self.assertEqual([row["id"] for row in answer["product_evidence"]], ["P1"])
+
+    def test_free_form_listing_question_and_contextual_follow_up(self):
+        chat = ReviewChat(None, threading.Lock(), "http://ollama.test", "test-model")
+        corpus = new_corpus("Lạp xưởng", [])
+        info = {"description": "Khi nấu bằng nồi chiên, nướng trong 8 phút ở 180 độ."}
+        with patch.object(chat, "_generate", wraps=chat._generate) as generate, patch(
+            "review_chat.urlopen", return_value=io.StringIO(json.dumps({"message": {"content": json.dumps({
+                "product_claims": [{"text": "Nướng trong 8 phút ở 180 độ", "product_ids": ["P1"]}],
+                "claims": [],
+            })}})),
+        ):
+            answer = chat.answer("Thế mất bao lâu?", corpus, COUNTS, previous_question="Dùng nồi chiên để nấu được không?",
+                                 product_info=info)
+        self.assertEqual(answer["mode"], "llm")
+        self.assertIn("8 phút", answer["answer"])
+        self.assertEqual(generate.call_args.args[3], "Dùng nồi chiên để nấu được không?")
+        self.assertEqual(answer["evidence"], [])
+
+    def test_rejects_product_citations_and_numbers_outside_retrieved_listing(self):
+        passages = [{"id": "P1", "text": "Khối lượng 500 g"}]
+        with self.assertRaisesRegex(ValueError, "number"):
+            cited_product_claims({"product_claims": [{"text": "Gói có 10 cây", "product_ids": ["P1"]}]}, passages)
+        with self.assertRaisesRegex(ValueError, "number"):
+            cited_product_claims({"product_claims": [{"text": "Gói có 500 cây", "product_ids": ["P1"]}]}, passages)
+        with self.assertRaisesRegex(ValueError, "citation"):
+            cited_product_claims({"product_claims": [{"text": "Khối lượng 500 g", "product_ids": ["P2"]}]}, passages)
 
 
 if __name__ == "__main__":

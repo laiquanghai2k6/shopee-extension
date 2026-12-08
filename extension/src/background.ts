@@ -57,15 +57,15 @@ async function handle(msg: ExtensionMessage, sender: chrome.runtime.MessageSende
     await ensureSession();
     const { lastReviewSet } = await chrome.storage.local.get('lastReviewSet');
     const input = msg.ratingIds
-      ? { rating_ids: msg.ratingIds, product_title: msg.productTitle }
+      ? { rating_ids: msg.ratingIds, product_title: msg.productTitle, product_info: msg.productInfo }
       : lastReviewSet?.itemId === msg.itemid
-      ? { rating_ids: lastReviewSet.ratingIds, product_title: lastReviewSet.productTitle }
+      ? { rating_ids: lastReviewSet.ratingIds, product_title: lastReviewSet.productTitle, product_info: lastReviewSet.productInfo }
       : undefined;
     const data = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST', input, msg.requestId ?? crypto.randomUUID());
     await chrome.storage.local.set({
       analysisId: data.id,
       ...(msg.ratingIds && { lastItemId: msg.itemid, sentCount: msg.ratingIds.length,
-        lastReviewSet: { itemId: msg.itemid, ratingIds: msg.ratingIds, productTitle: msg.productTitle } }),
+        lastReviewSet: { itemId: msg.itemid, ratingIds: msg.ratingIds, productTitle: msg.productTitle, productInfo: msg.productInfo } }),
     });
     return { ok: true, data };
   }

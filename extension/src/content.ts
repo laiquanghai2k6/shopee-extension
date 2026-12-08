@@ -1,5 +1,17 @@
-import { REVIEW_LIMIT_PER_STAR, type PageRequest, type PageResult, type ExtensionMessage, type StarFilter } from './messages';
+import { REVIEW_LIMIT_PER_STAR, type PageRequest, type PageResult, type ExtensionMessage, type StarFilter, type ProductCapture, type ProductInfo } from './messages';
 import { sendExtensionMessage } from './runtime';
+
+const products = new Map<string, ProductInfo>();
+window.addEventListener('message', (event: MessageEvent<ProductCapture>) => {
+  if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'SRA_PRODUCT') return;
+  const product = event.data.product;
+  if (typeof product?.shop_id !== 'string' || typeof product.item_id !== 'string'
+      || !/^\d{1,40}$/.test(product.shop_id) || !/^\d{1,40}$/.test(product.item_id)) return;
+  const key = `${product.shop_id}:${product.item_id}`;
+  products.delete(key);
+  products.set(key, product);
+  if (products.size > 8) products.delete(products.keys().next().value!);
+});
 
 function getIds() {
   const match = location.pathname.match(/i\.(\d+)\.(\d+)/);
@@ -59,6 +71,7 @@ async function restoreAnalysis(itemid: string, button: HTMLButtonElement) {
   finally { button.disabled = false; fetching = false; }
 }
 function ensureButton() {
+  if (!document.body) return;
   let button = document.getElementById('sra-analyse') as HTMLButtonElement | null;
   if (!getIds()) { button?.remove(); return; }
   if (button) return;
@@ -90,7 +103,8 @@ function ensureButton() {
       if (getIds()?.itemid !== ids.itemid) throw Error('Trang sản phẩm đã thay đổi.');
       if (!ratingIds.size) throw Error('Sản phẩm không có review hợp lệ để phân tích.');
       const analysis = await sendExtensionMessage<{ ok: boolean; data?: { id: string }; error?: string }>(
-        { type: 'ANALYSE', itemid: ids.itemid, ratingIds: [...ratingIds], productTitle, requestId: crypto.randomUUID() } satisfies ExtensionMessage,
+        { type: 'ANALYSE', itemid: ids.itemid, ratingIds: [...ratingIds], productTitle,
+          productInfo: products.get(`${ids.shopid}:${ids.itemid}`), requestId: crypto.randomUUID() } satisfies ExtensionMessage,
       );
       if (!analysis?.ok || !analysis.data?.id) throw Error(analysis?.error ?? 'Không tạo được lượt phân tích.');
       await followAnalysis(analysis.data.id, button!);
@@ -124,4 +138,12 @@ function fetchStar(ids: NonNullable<ReturnType<typeof getIds>>, star: StarFilter
     window.postMessage({ type: 'SRA_FETCH', channel: 'analyser', ...ids, max: REVIEW_LIMIT_PER_STAR, star } satisfies PageRequest, location.origin);
   });
 }
-ensureButton(); setInterval(ensureButton, 1000);
+function startAnalysisButton() {
+  ensureButton();
+  setInterval(ensureButton, 1000);
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', startAnalysisButton, { once: true });
+} else {
+  startAnalysisButton();
+}
