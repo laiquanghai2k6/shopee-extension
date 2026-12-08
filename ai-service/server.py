@@ -209,8 +209,19 @@ async def request_data(request, limit):
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok"}
+def health(request: Request):
+    state = request.app.state
+    return {
+        "status": "ok",
+        "models": {
+            "sentiment": True,
+            "aspect": type(state.aspect).__name__ if state.aspect is not None else None,
+            "review_risk": state.risk is not None,
+            "relevance": state.relevance is not None,
+            "embedding": state.chat.encoder is not None,
+            "ollama_model": state.chat.model or None,
+        },
+    }
 
 
 @app.post("/analyse")

@@ -1,86 +1,121 @@
-Current two-extension setup: docs/two-extensions.md. The single-extension instructions below describe an older flow.
+# Shopee Review Analyzer
 
-# Shopee Review Analyzer · Tuần 13
+Tiện ích Chrome phân tích đánh giá Shopee và cho phép hỏi đáp dựa trên thông tin sản phẩm và mẫu review. PostgreSQL lưu dữ liệu, BullMQ giao job cho Worker, AI Service chạy phân tích trên máy và Ollama trên máy host chạy chatbot.
 
-Chrome extension MV3 lấy review từ Shopee bằng XHR ở `MAIN world`, gửi qua content script → service worker → NestJS API → PostgreSQL. Worker BullMQ phân tích bất đồng bộ. Mã XHR và các query parameters trong `extension/src/page.ts` giữ cùng hành vi với bản demo ban đầu.
+Bộ model đã huấn luyện sẵn. Hugging Face chỉ phân phối trọng số lúc cài đặt. Phân tích, embedding và chatbot đều chạy local. Các thành viên dùng bản phát hành này không cần train hoặc fine-tune lại.
 
-## Chạy nhanh
+## 1. Chuẩn bị trên Windows
 
-Yêu cầu Node.js 24, Docker Compose và Chrome. Sao chép `.env.example` thành `.env`, đặt `POSTGRES_PASSWORD`, `JWT_SECRET` (ít nhất 32 ký tự) và `EXTENSION_ID` (32 chữ a–p từ `chrome://extensions`). Không commit `.env`.
+- Git, Python 3.11 trở lên có `pip` và `venv`, Node.js 24 có npm và Google Chrome.
+- Docker Desktop với Docker Compose v2 trở lên và Linux containers. Mở Docker Desktop trước khi setup.
+- Ollama for Windows. Mở Ollama từ Start Menu hoặc chạy `ollama serve` trong terminal riêng. Mặc định Ollama nghe cổng 11434.
+- Dung lượng trống cho khoảng 2,6 GB file model, bản import GGUF của Ollama và các Docker image.
 
-Nếu mật khẩu hoặc `JWT_SECRET` trong `.env` chứa `$` trước tên biến (ví dụ `$XU`), hãy viết `$$` để Compose giữ nguyên dấu `$`; kiểm tra cấu hình bằng `docker compose config --quiet`. Khi build chậm ở `npm install`, chạy `docker compose --progress plain build backend` để thấy log tải gói và lỗi mạng cụ thể.
-
-```powershell
-docker compose up --build -d
-docker compose exec backend node dist/seed.js
-cd extension
-npm install
-Copy-Item .env.example .env.local
-npm run build
-```
-
-Trong `chrome://extensions`, bật Developer mode → Load unpacked → chọn **`extension/dist`**. Lấy ID extension, điền vào `.env` ở gốc và chạy `docker compose up --build -d backend worker` để backend áp dụng migration và CORS đúng ID. Trước khi dùng nút **Lấy đánh giá** trên Shopee, mở popup và đăng ký email/mật khẩu, đăng nhập, hoặc chọn **Tiếp tục với Google**. Phiên tài khoản hết hạn sau một giờ và cần đăng nhập lại. Shopee login chỉ phục vụ XHR lấy review, không xác thực với backend. JWT khách cũ không còn được chấp nhận.
-
-Để bật Google OAuth: tạo OAuth client loại **Chrome Extension** trong Google Cloud cho đúng ID extension, điền client ID vào `GOOGLE_CLIENT_ID` trong `.env` ở gốc và `VITE_GOOGLE_CLIENT_ID` trong `extension/.env.local`, rồi build lại extension và backend. Cấu hình OAuth consent screen và thêm tài khoản thử nghiệm nếu ứng dụng còn ở chế độ Testing. Cùng một địa chỉ email đã đăng ký bằng mật khẩu không được tự động gắn với Google; hãy đăng nhập bằng mật khẩu cho tài khoản đó. Giữ ID extension cố định giữa các lần build/cài đặt.
-
-API docs: `http://localhost:8000/docs`; readiness: `http://localhost:8000/readyz`; Prometheus: `http://localhost:9090`; Grafana: `http://localhost:3000`. Grafana cần thêm Prometheus data source tại `http://prometheus:9090` trong container.
-
-Chọn **Tất cả số sao** hoặc **1–5 sao** cạnh nút **Lấy đánh giá** trên trang sản phẩm. Extension lấy tối đa 200 review đầu tiên Shopee trả về cho bộ lọc đã chọn, rồi lưu bản JSON gốc tại `received/` ở thư mục gốc dự án; nút này không ghi review vào PostgreSQL. File lọc sao có hậu tố `1star_`, `2star_`, v.v. Docker Compose gắn thư mục này vào backend; không cần chạy `legacy/server.py`. Vì dữ liệu chỉ nằm trong file, tính năng **Phân tích sản phẩm này** tạm ẩn trong popup (API phân tích hiện đọc review từ database). Sau khi sửa source extension hoặc backend, chạy `docker compose up --build -d backend` và `npm run build` trong `extension/`, rồi bấm Reload cho tiện ích ở `chrome://extensions` và tải lại trang Shopee.
-
-## Demo Tuần 13 (database thật)
+Clone lần đầu hoặc cập nhật bản đã có từ thư mục dự án.
 
 ```powershell
-$base = 'http://localhost:8000/api/v1'
-$email = "demo-$([guid]::NewGuid().ToString('N'))@example.com"
-$body = @{ email = $email; password = 'demo-password-123' } | ConvertTo-Json
-$registration = Invoke-RestMethod "$base/auth/register" -Method Post -ContentType 'application/json' -Body $body
-$token = $registration.access_token
-$headers = @{ Authorization = "Bearer $token"; 'Idempotency-Key' = [guid]::NewGuid().ToString() }
-$review = @{ shop_id='12345'; item_id='67890'; rating_id="$(Get-Random -Minimum 100000000 -Maximum 999999999)"; rating_star=5; comment='Đóng gói tốt'; author_username='buyer'; ctime=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds(); has_media=$false; like_count=0; variation=$null }
-$batch = @{ reviews=@($review) } | ConvertTo-Json -Depth 5
-Invoke-RestMethod "$base/reviews/ingest" -Method Post -Headers $headers -ContentType 'application/json' -Body $batch
-$job = Invoke-WebRequest "$base/products/67890/analyses" -Method Post -Headers @{Authorization="Bearer $token"; 'Idempotency-Key'=[guid]::NewGuid().ToString()}
-$job.Headers.Location
-Invoke-RestMethod "http://localhost:8000$($job.Headers.Location)" -Headers @{Authorization="Bearer $token"}
+git clone https://github.com/laiquanghai2k6/shopee-extension.git spe-extension
+cd spe-extension
 ```
-
-Luồng chính: register → ingest (ghi xong, 200) → create analysis (202) → GET analysis đến khi hoàn tất. API liệt kê review chỉ phục vụ kiểm tra dữ liệu. Phân tích đầu tiên có thể là `queued`/`running`; gọi GET lại sau vài giây. Test âm: bỏ Authorization ở ingest → `401`; dùng token user khác GET analysis → `403`; batch 51 reviews → `422`; gửi quá 5 login/phút theo IP → `429` kèm `Retry-After`. Response lỗi là `application/problem+json`. `Idempotency-Key` hỗ trợ ingest và tạo analysis: cùng key, cùng payload trả cùng kết quả trong 24 giờ. Key được gắn với user; key cũ với payload khác trả `409`.
-
-## API và vận hành
-
-| Method | Path | Mục đích |
-| --- | --- | --- |
-| POST | `/api/v1/auth/register`, `/api/v1/auth/login` | Tạo tài khoản / JWT có `sub`, `exp` |
-| POST | `/api/v1/auth/google` | Xác minh Google access token và cấp JWT tài khoản |
-| POST | `/api/v1/reviews/ingest` | Batch 1–50, upsert `rating_id`, trả `{accepted,duplicated}` |
-| GET | `/api/v1/products/{itemId}/reviews` | Cursor, `limit` 20–100, `rating_star`, `has_media`, `sort=newest\|oldest`, `fields=rating_id,comment` |
-| POST | `/api/v1/products/{itemId}/analyses` | Job 202 và `Location` |
-| GET | `/api/v1/analyses/{id}` | Chủ sở hữu xem status / result |
-
-`X-API-Version-Served: 1` trên mọi response. `@Deprecated(sunsetDate, successor)` có sẵn cho endpoint cần ngừng hỗ trợ; khi áp dụng sẽ thêm `Sunset`, `Deprecation`, `Link`, sau sunset trả `410`. GET hỗ trợ `ETag`; danh sách cache riêng 30 giây, job đang chạy `no-store`. JWT đặt trong `chrome.storage.local`; không lưu mật khẩu. Nếu dùng host API khác localhost, đặt `VITE_API_BASE_URL` trong `extension/.env.local` rồi build để host permission được tạo đúng origin.
-
-Worker hiện gọi model cảm xúc Shopee qua `ai-service`. Xem [hướng dẫn triển khai model](ai-service/README.md). Kết quả gồm phân bố cảm xúc và review minh họa; chưa có mô hình phát hiện review giả.
-
-## Kiểm thử
 
 ```powershell
-cd backend
-npm install
-$env:DATABASE_URL='postgres://app:app@localhost:5432/reviews'
-$env:REDIS_URL='redis://localhost:6379'
-$env:JWT_SECRET='local-test-secret-at-least-32-characters'
-$env:EXTENSION_ID='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
-npm run db:migrate
-npm run lint
-npm test
-npm run build
-cd ../extension
-npm install
-npm run lint
-npm run build
+git pull origin main
 ```
 
-CI chạy lint → e2e với PostgreSQL và Redis → build/push image GHCR theo commit SHA. OpenAPI cập nhật qua Nest Swagger tại `/docs`; phép đo RED tại `/metrics`, cảnh báo p95 > 1 giây liên tục 5 phút. Không đặt database hoặc credential thật trong test. Trong repo mới chưa có remote GitHub; thêm remote/push bằng tài khoản của nhóm để chạy workflow.
+## 2. Build và cài extension
 
+Từ thư mục gốc, build cả hai extension.
 
+```powershell
+npm.cmd --prefix extension ci
+npm.cmd --prefix extension run build
+```
 
+Mở `chrome://extensions`, bật **Developer mode**, chọn **Load unpacked** rồi mở **`extension/dist`**. Chép ID 32 ký tự của extension phân tích. Nếu cần tiện ích thu thập riêng, cũng load **`collector/dist`** và chép ID tương ứng. Sau mỗi lần build, bấm **Reload** cho các tiện ích rồi tải lại tab Shopee.
+
+## 3. Cấu hình môi trường
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+| Biến trong `.env` ở gốc | Giá trị |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Mật khẩu PostgreSQL. Nếu đã có volume, giữ mật khẩu của database hiện tại. |
+| `JWT_SECRET` | Chuỗi bí mật ngẫu nhiên, tối thiểu 32 ký tự. |
+| `AI_SERVICE_TOKEN` | Chuỗi bí mật riêng cho Backend, Worker và AI Service. Compose cấp cùng giá trị cho cả ba. |
+| `EXTENSION_ID` | ID của `extension/dist` trong Chrome. |
+| `COLLECTOR_EXTENSION_ID` | ID của `collector/dist` nếu dùng tiện ích thu thập. |
+| `GOOGLE_CLIENT_ID` | Để trống khi dùng email và mật khẩu. Để bật Google OAuth, tạo OAuth client loại Chrome Extension cho đúng ID, điền client ID ở đây và đặt cùng giá trị cho `VITE_GOOGLE_CLIENT_ID` trong `extension/.env.local` trước khi build lại. |
+| `ASPECT_MODEL`, `RELEVANCE_SUGGESTIONS` | Giữ `transformer` và `1` để nạp đủ các model đã train. |
+| `CHAT_OLLAMA_URL`, `CHAT_OLLAMA_MODEL` | Giữ `http://host.docker.internal:11434` và `shopee-review-qwen`. Nếu đổi cổng Ollama trên host, đổi cổng ở URL này. |
+
+Nếu giá trị trong `.env` chứa dấu `$`, có thể đặt toàn bộ giá trị trong nháy đơn để Compose đọc nguyên văn. Nếu đổi địa chỉ Backend, sao chép `extension/.env.example` thành `extension/.env.local`, sửa `VITE_API_BASE_URL` và build lại. Giữ `.env` và token ở máy cá nhân.
+
+## 4. Cài model và chạy dự án
+
+```powershell
+.\ai-service\setup.ps1
+docker compose up -d --build
+```
+
+Nếu PowerShell chặn chạy script, dùng `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ai-service\setup.ps1` trong terminal hiện tại.
+
+Setup xác minh từng file theo SHA-256, tải file còn thiếu hoặc sai phiên bản và giữ bản model cũ trong `ai-service/models/.previous/` nếu phải thay thế. Sau đó script đăng ký GGUF vào Ollama khi cần và gọi thử chatbot. Nếu bị ngắt mạng, chạy lại cùng lệnh. Bộ cài dùng cache tải dang dở của Hugging Face để tiếp tục.
+
+| Thành phần | File hoặc thư mục chạy thực tế |
+| --- | --- |
+| Sentiment | `ai-service/models/sentiment-17427/` |
+| Aspect Transformer | `ai-service/models/aspects/transformer.safetensors` |
+| Review risk | `ai-service/models/review-risk/model.json` |
+| Relevance | `ai-service/models/relevance-e5-review-embedding/model.json` |
+| Embedding E5 | `ai-service/models/multilingual-e5-small/` từ `intfloat/multilingual-e5-small` |
+| Chatbot | `chat-qwen25-q4.gguf` và `Chat.Modelfile` trong `ai-service/models/`, import với tên `shopee-review-qwen` |
+
+### Nếu Hugging Face yêu cầu đăng nhập
+
+Với repo Public, có thể chạy setup trực tiếp. Với repo Private, tài khoản của bạn cần có quyền đọc [shopee-review-models](https://huggingface.co/laiquanghaijkl/shopee-review-models). Tạo token chỉ có quyền đọc và dùng CLI Hugging Face để đăng nhập. Nếu chưa có CLI, chạy các lệnh sau từ thư mục gốc.
+
+```powershell
+if (!(Test-Path .\ai-service\.setup-venv\Scripts\python.exe)) { python -m venv .\ai-service\.setup-venv }
+.\ai-service\.setup-venv\Scripts\python.exe -m pip install 'huggingface_hub>=1.0,<2'
+.\ai-service\.setup-venv\Scripts\hf.exe auth login
+.\ai-service\setup.ps1
+docker compose up -d --build
+```
+
+Nếu máy chỉ có Python Launcher, thay `python` bằng `py -3`. Có thể cấp token bằng biến môi trường `HF_TOKEN` của phiên PowerShell. Giữ token khỏi source, `.env` dự án và tham số dòng lệnh.
+
+## 5. Kiểm tra nhanh
+
+Chạy từ thư mục gốc.
+
+```powershell
+docker compose config --quiet
+docker compose ps
+docker compose logs --tail 80 ai-service worker
+Invoke-RestMethod http://localhost:8000/readyz
+ollama show shopee-review-qwen
+docker compose exec ai-service python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9000/health').read().decode())"
+docker compose exec ai-service python -c "import os, urllib.request; print(urllib.request.urlopen(os.environ['CHAT_OLLAMA_URL'] + '/api/version', timeout=5).read().decode())"
+docker compose exec worker node -e "fetch('http://ai-service:9000/health').then(async r=>{if(!r.ok) process.exitCode=1; console.log(await r.text())}).catch(e=>{console.error(e);process.exitCode=1})"
+```
+
+Endpoint `/health` cần có `status: ok`, aspect là `AspectTransformer`, ba cờ `review_risk`, `relevance`, `embedding` đều `true` và `ollama_model` là `shopee-review-qwen`. Lệnh kiểm tra `/api/version` xác nhận container kết nối được Ollama. Worker dùng `http://ai-service:9000/analyse` và tự khởi động khi Backend và AI Service đạt health check.
+
+Để kiểm tra toàn luồng, đăng ký hoặc đăng nhập trong popup, mở một sản phẩm có review trên Shopee, bấm **Phân tích sản phẩm** rồi mở báo cáo khi job hoàn tất. Thử hỏi **“Khách nhận xét thế nào về chất lượng và đóng gói?”** trong popup. Tiện ích phân tích lưu mẫu review vào PostgreSQL, tối đa 1.000 review mỗi mức sao và theo lô tối đa 50. Tiện ích thu thập riêng ghi JSON vào `received/`.
+
+## 6. Xử lý lỗi
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Hugging Face trả 401, 403 hoặc 404 | Kiểm tra quyền đọc repo, token hoặc đường dẫn file trên Hugging Face rồi chạy lại setup. |
+| Download sai SHA-256 | Kiểm tra file đã upload có khớp bản phát hành trong `models.lock.json`. Nếu phát hành checkpoint mới, cập nhật lock cùng bộ checkpoint tương thích. |
+| Docker Desktop không vào được Engine | Mở Docker Desktop và chạy `docker info` để xác nhận quyền truy cập. |
+| Ollama chạy ở host nhưng container không kết nối được | Kiểm tra lệnh `/api/version` ở trên. Nếu cần, đặt biến `OLLAMA_HOST=0.0.0.0:11434` cho tiến trình Ollama rồi khởi động lại Ollama. Giới hạn quyền truy cập cổng bằng Windows Firewall. |
+| AI Service unhealthy, Worker không chạy | Xem `docker compose logs --tail 80 ai-service worker`, chạy lại setup để kiểm tra file và chạy `docker compose restart ai-service` sau khi sửa model. Nếu thay cấu hình Compose hoặc `.env`, dùng `docker compose up -d`. |
+| Không đăng nhập hoặc bị lỗi CORS | Kiểm tra ID extension trong `.env`, chạy `docker compose up -d backend worker` và reload extension. |
+| Cổng PostgreSQL 5432 bị chiếm | Dừng dịch vụ đang chiếm cổng hoặc đổi cổng bên host trong mapping PostgreSQL. Worker và Backend tiếp tục dùng `postgres:5432` trong mạng Compose. |
+| Job đang xử lý lâu | Xem log Worker và AI Service. Lần nạp model đầu hoặc mẫu review lớn trên CPU có thể cần thêm thời gian. |
+
+Swagger ở `http://localhost:8000/docs`, Prometheus ở `http://localhost:9090` và Grafana ở `http://localhost:3000`. Xem [tài liệu hai extension](docs/two-extensions.md) và [tài liệu huấn luyện](ai-service/README.md) nếu cần phát triển tiếp.
