@@ -14,7 +14,7 @@ const worker = new Worker<AnalysisJob>('analyses', async job => {
   if (!analysis || analysis.status === 'done') return;
   await db.update(analyses).set({ status: 'running' }).where(eq(analyses.id, analysis.id));
   try {
-    const { ratingIds, productTitle, productInfo } = job.data;
+    const { ratingIds, productTitle, productInfo, requestedTotal } = job.data;
     const selectReviews = () => db.select({
       rating_id: reviews.ratingId, rating_star: reviews.ratingStar, comment: reviews.comment,
       ctime: reviews.ctime, has_media: reviews.hasMedia, like_count: reviews.likeCount,
@@ -30,7 +30,9 @@ const worker = new Worker<AnalysisJob>('analyses', async job => {
       rows.map(row => ({ ...row, comment: row.comment.slice(0, 1200), ctime: Math.floor(row.ctime.getTime() / 1000) })),
       productInfo?.title ?? productTitle,
     );
-    await db.update(analyses).set({ status: 'done', result: { ...result, product_info: productInfo } }).where(eq(analyses.id, analysis.id));
+    await db.update(analyses).set({ status: 'done', result: {
+      ...result, product_info: productInfo, requested_total: requestedTotal,
+    } }).where(eq(analyses.id, analysis.id));
   } catch (error) {
     await db.update(analyses).set({ status: job.attemptsMade + 1 >= (job.opts.attempts ?? 1) ? 'failed' : 'queued' }).where(eq(analyses.id, analysis.id));
     throw error;

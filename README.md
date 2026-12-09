@@ -103,7 +103,7 @@ docker compose exec worker node -e "fetch('http://ai-service:9000/health').then(
 
 Endpoint `/health` cần có `status: ok`, aspect là `AspectTransformer`, ba cờ `review_risk`, `relevance`, `embedding` đều `true` và `ollama_model` là `shopee-review-qwen`. Lệnh kiểm tra `/api/version` xác nhận container kết nối được Ollama. Worker dùng `http://ai-service:9000/analyse` và tự khởi động khi Backend và AI Service đạt health check.
 
-Để kiểm tra toàn luồng, đăng ký hoặc đăng nhập trong popup, mở một sản phẩm có review trên Shopee, bấm **Phân tích sản phẩm** rồi mở báo cáo khi job hoàn tất. Thử hỏi **“Khách nhận xét thế nào về chất lượng và đóng gói?”** trong popup. Tiện ích phân tích lưu mẫu review vào PostgreSQL, tối đa 1.000 review mỗi mức sao và theo lô tối đa 50. Tiện ích thu thập riêng ghi JSON vào `received/`.
+Để kiểm tra toàn luồng, đăng ký hoặc đăng nhập trong popup, mở một sản phẩm có review trên Shopee, nhập **Tổng số review** (1–5.000), bấm **Phân tích sản phẩm** rồi mở báo cáo khi job hoàn tất. Tiện ích chia chỉ tiêu ban đầu cho 5 mức sao và bù từ các mức sao còn review nếu có nhóm thiếu. Báo cáo hiển thị số yêu cầu, số thu thập thực tế và số AI phân tích. Thử hỏi **“Khách nhận xét thế nào về chất lượng và đóng gói?”** trong popup. Mẫu được lưu vào PostgreSQL theo lô tối đa 50. Tiện ích thu thập riêng ghi JSON vào `received/`.
 
 ## 6. Xử lý lỗi
 

@@ -43,7 +43,7 @@
     const notes = [];
     const starTotal = Object.values(sc.stars || {}).reduce((x, y) => x + y, 0);
     const topStar = Object.entries(sc.stars || {}).sort((x, y) => y[1] - x[1])[0];
-    if (topStar && sc.perStarCap && pct(topStar[1], starTotal) >= 70)
+    if (topStar && pct(topStar[1], starTotal) >= 70)
       notes.push(`${topStar[0]}★ chiếm ${fp(pct(topStar[1], starTotal))} số review thu thập.`);
 
     const ig = a.integrity || { flagged: 0, signals: [], groups: [] };
@@ -95,6 +95,7 @@
     r.warnings.forEach((w) => (o += `<div class="note warn">⚠ ${esc(w)}</div>`));
 
     o += `<h2>1. Phạm vi dữ liệu</h2>` + table(['Hạng mục', 'Số lượng'], [
+      ...(sc.requested === undefined ? [] : [['Review yêu cầu', num(sc.requested)]]),
       ['Review thu thập', num(sc.collected)],
       ['Review được phân tích', `${num(sc.analyzed)} (${fp(sc.analyzedPct)})`],
       ['Bỏ qua do không có nội dung', num(sc.skippedEmpty)],

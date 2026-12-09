@@ -1,13 +1,13 @@
-import { REVIEW_LIMIT_PER_STAR, type ChatAnswer, type ExtensionMessage, type Review } from './messages';
+import { ANALYSIS_REVIEW_LIMIT, type ChatAnswer, type ExtensionMessage, type Review } from './messages';
 import { normalize } from './normalize';
 import { CHAT_HISTORY_LIMIT, FOLLOW_UP, chatHistoryKey, tokenValid, type ChatTurn } from './popup-storage';
 const BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const activeChats = new Set<string>();
-async function api(path: string, method: string, body?: unknown, idempotencyKey?: string) {
+async function api(path: string, method: string, body?: unknown, idempotencyKey?: string, signal?: AbortSignal) {
   const { jwt } = await chrome.storage.local.get('jwt');
   if (!jwt && !path.startsWith('/auth/')) throw Error('Vui lòng đăng nhập trong tiện ích trước khi sử dụng.');
-  const response = await fetch(`${BASE}/api/v1${path}`, { method, headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const response = await fetch(`${BASE}/api/v1${path}`, { method, signal, headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = await response.json();
   if (!response.ok) { if (response.status === 401 && !path.startsWith('/auth/')) await chrome.storage.local.remove(['jwt', 'email', 'authMode', 'sentCount', 'lastItemId', 'analysisId']); const error = Error(data.detail ?? `HTTP ${response.status}`) as Error & { status: number; retryAfter: number }; error.status = response.status; error.retryAfter = Number(response.headers.get('Retry-After')) || 0; throw error; }
   return data;
@@ -52,21 +52,27 @@ async function handle(msg: ExtensionMessage, sender: chrome.runtime.MessageSende
     await ensureSession();
     const { lastReviewSet } = await chrome.storage.local.get('lastReviewSet');
     const input = msg.ratingIds
-      ? { rating_ids: msg.ratingIds, product_title: msg.productTitle, product_info: msg.productInfo }
+      ? { rating_ids: msg.ratingIds, requested_total: msg.requestedTotal, product_title: msg.productTitle, product_info: msg.productInfo }
       : lastReviewSet?.itemId === msg.itemid
-      ? { rating_ids: lastReviewSet.ratingIds, product_title: lastReviewSet.productTitle, product_info: lastReviewSet.productInfo }
+      ? { rating_ids: lastReviewSet.ratingIds, requested_total: lastReviewSet.requestedTotal,
+        product_title: lastReviewSet.productTitle, product_info: lastReviewSet.productInfo }
       : undefined;
     const data = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST', input, msg.requestId ?? crypto.randomUUID());
     await chrome.storage.local.set({
       analysisId: data.id,
       ...(msg.ratingIds && { lastItemId: msg.itemid, sentCount: msg.ratingIds.length,
-        lastReviewSet: { itemId: msg.itemid, ratingIds: msg.ratingIds, productTitle: msg.productTitle, productInfo: msg.productInfo } }),
+        lastReviewSet: { itemId: msg.itemid, ratingIds: msg.ratingIds, requestedTotal: msg.requestedTotal,
+          productTitle: msg.productTitle, productInfo: msg.productInfo } }),
     });
     return { ok: true, data };
   }
   if (msg.type === 'GET_ANALYSIS') {
     const { jwt, email } = await ensureSession();
-    const data = await api(`/analyses/${encodeURIComponent(msg.id)}`, 'GET');
+    const timeout = AbortSignal.timeout(8000);
+    const data = await api(`/analyses/${encodeURIComponent(msg.id)}`, 'GET', undefined, undefined, timeout).catch(error => {
+      if (timeout.aborted) throw Error('Máy chủ phản hồi chậm khi tải trạng thái phân tích.');
+      throw error;
+    });
     if (data.status === 'done') {
       const current = await chrome.storage.local.get(['jwt', 'analysisId']);
       if (current.jwt === jwt && current.analysisId === msg.id) {
@@ -119,7 +125,7 @@ async function handle(msg: ExtensionMessage, sender: chrome.runtime.MessageSende
   if (msg.type === 'SEND_REVIEWS') {
     if (!sender.url?.startsWith('https://shopee.vn/') || !/^\d+$/.test(msg.shopid) || !/^\d+$/.test(msg.itemid) ||
       !Number.isInteger(msg.star) || msg.star < 1 || msg.star > 5 ||
-      !Array.isArray(msg.ratings) || msg.ratings.length > REVIEW_LIMIT_PER_STAR) throw Error('Yêu cầu phân tích không hợp lệ.');
+      !Array.isArray(msg.ratings) || msg.ratings.length > ANALYSIS_REVIEW_LIMIT) throw Error('Yêu cầu phân tích không hợp lệ.');
     await ensureSession();
     const reviews = normalize(msg.shopid, msg.itemid, msg.ratings).filter(review => review.rating_star === msg.star);
     for (let offset = 0; offset < reviews.length; offset += 50) {

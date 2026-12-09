@@ -16,6 +16,7 @@ const reportMention = /\b(?:bao cao|ket qua phan tich|mau phan tich|so lieu)\b/;
 const scopeQuestion = /\b(?:pham vi (?:du lieu|phan tich)|phan bo (?:so )?sao|(?:bao nhieu|so luong) (?:review|danh gia) (?:da |duoc |bi )?(?:thu thap|phan tich|bo qua)|(?:thu thap|phan tich|bo qua) bao nhieu (?:review|danh gia)|(?:review|danh gia) (?:rong|khong co noi dung)|bo qua do khong co noi dung|toi da bao nhieu (?:review|danh gia) moi muc sao)\b/;
 const overview = /^(?:(?:cho (?:toi|minh) )?(?:xem |biet )?)?(?:(?:tom tat|giai thich|doc|nhan xet) )?(?:bao cao|tong quan(?: bao cao)?|ket qua phan tich)(?: nay)?(?: la gi| nhu the nao| giup (?:toi|minh))?$|^(?:ai|ban|he thong) (?:da )?phan tich (?:gi|nhung gi|duoc nhung gi|nhung gi trong bao cao)$/;
 const integrityQuestion = /\b(?:dau hieu (?:can kiem tra|bat thuong)|nghi (?:lac de|review ao)|review (?:ao|trung lap|bi gan co)|noi dung trung lap|review nao lac de)\b/;
+const ratingMismatchQuestion = /\b(?:sao\b.{0,35}\b(?:cau chu|noi dung|loi nhan xet)\b|(?:cau chu|noi dung|loi nhan xet)\b.{0,35}\b(?:so sao|muc sao)\b).{0,30}\b(?:khong khop|trai nguoc|mau thuan)\b|\b(?:khong khop|trai nguoc|mau thuan)\b.{0,25}\b(?:so sao|muc sao|[1-5] sao)\b|\b(?:lech|lech voi) (?:so sao|muc sao)\b/;
 const issuesQuestion = /\b(?:van de (?:nguoi mua )?phan anh|van de (?:noi bat|chinh)|(?:nguoi mua|khach(?: hang)?) (?:phan anh|phan nan) (?:ve )?(?:gi|dieu gi))\b/;
 const aspectQuestion = /\b(?:khia canh|luot de cap)\b/;
 const sampleQuestion = /\b(?:review|danh gia) (?:(?:tich cuc|trung tinh|tieu cuc|chua du thong tin) )?(?:tieu bieu|minh hoa)\b/;
@@ -34,6 +35,29 @@ function percentage(count: number, total: number) {
 
 function statistics(lines: string[]) {
   return { answer: lines.join('\n'), evidence: [], mode: 'statistics', retrieval: 'none' } as const;
+}
+
+function ratingMismatchAnswer(result: AiResult, analyzed: number, countOnly: boolean) {
+  const warnings = result.review_warnings;
+  const count = warnings?.reason_counts?.rating_text_mismatch;
+  if (!warnings || count === undefined) return statistics(['Lần phân tích này chưa lưu số liệu về số sao và nội dung không khớp.']);
+  const lines = [`Có ${count}/${analyzed} review được gắn cờ vì số sao và nội dung không khớp${percentage(count, analyzed)}.`];
+  if (!count || countOnly) return statistics(lines);
+
+  const examples = warnings.rating_mismatch_examples ?? warnings.examples
+    .filter(row => row.reasons.includes('rating_text_mismatch')).slice(0, 4)
+    .map(row => ({
+      ...row,
+      rating_star: result.chat_corpus?.reviews.find(review => review.rating_id === row.rating_id)?.rating_star ?? null,
+    }));
+  if (examples.length) {
+    lines.push(examples.length < count ? `Báo cáo lưu ${examples.length}/${count} ví dụ:` : 'Các review được gắn cờ:');
+    lines.push(...examples.map(row =>
+      `#${row.rating_id}${row.rating_star === null ? '' : ` · ${row.rating_star}★`} — “${row.comment.slice(0, 240)}”`));
+  } else {
+    lines.push('Báo cáo này chỉ lưu tổng số, chưa có ví dụ cụ thể cho dấu hiệu này. Bạn có thể phân tích lại để lưu ví dụ.');
+  }
+  return statistics(lines);
 }
 
 function excludedAnswer(excluded: number, filter: AiResult['review_filter']) {
@@ -60,6 +84,12 @@ export function answerFromAnalysisReport(result: AiResult, question: string, pre
   const previous = normalized(previousQuestion ?? '');
   const { scope, sentiment, integrity } = report;
 
+  if (ratingMismatchQuestion.test(text) || (followUp.test(text) && ratingMismatchQuestion.test(previous))) {
+    const asksForExamples = /\b(?:nao|liet ke|vi du|cu the)\b/.test(text);
+    const countOnly = !asksForExamples && /\b(?:bao nhieu|phan tram|ti le|ty le|so luong)\b/.test(text);
+    return ratingMismatchAnswer(result, scope.analyzed, countOnly);
+  }
+
   if (excludedQuestion.test(text) || (followUp.test(text) && excludedQuestion.test(previous))) {
     if (/\b(?:phan tram|ti le|ty le)\b/.test(text) && result.review_filter) {
       return statistics([`${scope.excluded}/${scope.collected} review thu thập bị loại do nội dung không phù hợp${percentage(scope.excluded, scope.collected)}.`]);
@@ -82,7 +112,8 @@ export function answerFromAnalysisReport(result: AiResult, question: string, pre
       /^(?:co )?bao nhieu (?:review|danh gia)(?: trong mau)?$/.test(text))) {
     const stars = Object.entries(scope.stars ?? {}).sort(([a], [b]) => Number(b) - Number(a));
     if (stars.length) scopeLines.push(`Số sao trong toàn bộ mẫu: ${stars.map(([star, count]) => `${star}★ ${count}`).join(' · ')}.`);
-    scopeLines.push(`Mỗi mức sao lấy tối đa ${scope.perStarCap} review.`);
+    if (scope.requested !== undefined) scopeLines.push(`Số review yêu cầu thu thập là ${scope.requested}.`);
+    if (scope.perStarCap !== undefined) scopeLines.push(`Mỗi mức sao lấy tối đa ${scope.perStarCap} review.`);
     return statistics(scopeLines);
   }
 

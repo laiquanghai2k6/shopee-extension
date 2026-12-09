@@ -6,7 +6,7 @@ type Sentiment = 'positive' | 'neutral' | 'negative' | 'insufficient';
 type AnalysisReport = {
   scope: {
     collected: number; analyzed: number; skippedEmpty: number; excluded: number;
-    perStarCap: number; stars?: Record<string, number>;
+    requested?: number; perStarCap?: number; stars?: Record<string, number>;
   };
   sentiment: Record<Sentiment, number>;
   aspects: Aspect[];
@@ -134,8 +134,8 @@ async function restoreHistory(current: Selection) {
     const history: ChatTurn[] = (await chrome.storage.local.get(current.historyKey))[current.historyKey] ?? [];
     if (current !== selection || chatAnalysisId !== current.id || version !== current.historyVersion) return;
     const output = $('chat-output');
-    output.replaceChildren(...history.map(renderTurn));
-    output.scrollTop = output.scrollHeight;
+    output.replaceChildren(...history.slice().reverse().map(renderTurn));
+    output.scrollTop = 0;
   } catch {
     if (current === selection) $('chat-status').textContent = 'Không tải được lịch sử hỏi đáp.';
   }
