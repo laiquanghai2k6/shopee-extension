@@ -1,11 +1,12 @@
-import type { ChatAnswer, ExtensionMessage } from './messages';
+import type { ExtensionMessage } from './messages';
+import { chatHistoryKey, tokenValid, type ChatTurn } from './popup-storage';
 
 type Aspect = { label: string; total: number; pos: number; neu: number; neg: number };
 type Sentiment = 'positive' | 'neutral' | 'negative' | 'insufficient';
 type AnalysisReport = {
   scope: {
     collected: number; analyzed: number; skippedEmpty: number; excluded: number;
-    perStarCap: number; stars?: Record<string, number>;
+    requested?: number; perStarCap?: number; stars?: Record<string, number>;
   };
   sentiment: Record<Sentiment, number>;
   aspects: Aspect[];
@@ -38,9 +39,10 @@ const analyseButton = $('analyse') as HTMLButtonElement;
 const chatQuestion = $('chat-question') as HTMLInputElement;
 const chatSubmit = $('chat-submit') as HTMLButtonElement;
 let chatAnalysisId: string | undefined;
-let previousQuestion: string | undefined;
 let authMode: 'LOGIN' | 'REGISTER' = 'LOGIN';
-let refreshing = false;
+type Selection = { id?: string; historyKey?: string; jwt?: string; job?: Analysis; loading?: boolean; historyVersion?: number };
+let selection: Selection = {};
+let refreshVersion = 0;
 
 function showError(message = '') {
   $('error').textContent = message;
@@ -74,73 +76,89 @@ function setChat(analysis?: Analysis) {
   $('chat-unavailable').hidden = !visible || Boolean(id);
   if (chatAnalysisId !== id) {
     chatAnalysisId = id;
-    previousQuestion = undefined;
     chatQuestion.value = '';
     chatSubmit.disabled = false;
     $('chat-output').replaceChildren();
+    $('chat-status').textContent = '';
+    if (id) void restoreHistory(selection);
   }
 }
 
-$('chat-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  const id = chatAnalysisId;
-  const question = chatQuestion.value.trim();
-  if (!id || !question || chatSubmit.disabled) return;
-  const output = $('chat-output');
-  chatSubmit.disabled = true;
+function renderTurn({ question, response }: ChatTurn) {
   const turn = document.createElement('div');
   turn.className = 'answer';
   const questionLine = document.createElement('strong');
   questionLine.textContent = question;
   const text = document.createElement('p');
-  text.textContent = 'Đang tìm thông tin để trả lời…';
+  text.textContent = response.answer;
   turn.append(questionLine, text);
-  output.append(turn);
-  if (output.childElementCount > 6) output.firstElementChild?.remove();
+  const { evidence, mode, product_evidence: productEvidence = [] } = response;
+  if (productEvidence.length) {
+    const sources = document.createElement('details');
+    const heading = document.createElement('summary');
+    heading.textContent = 'Xem thông tin từ trang sản phẩm Shopee';
+    const list = document.createElement('ul');
+    for (const source of productEvidence) {
+      const item = document.createElement('li');
+      item.textContent = `[Shopee ${source.id}] ${source.text}`;
+      list.append(item);
+    }
+    sources.append(heading, list);
+    turn.append(sources);
+  } else if (mode === 'product') {
+    const source = document.createElement('small');
+    source.textContent = 'Nguồn từ trang sản phẩm Shopee tại thời điểm phân tích';
+    turn.append(source);
+  }
+  if (evidence.length) {
+    const sources = document.createElement('details');
+    const heading = document.createElement('summary');
+    heading.textContent = `Xem ${evidence.length} review dẫn chứng`;
+    const list = document.createElement('ul');
+    for (const review of evidence) {
+      const item = document.createElement('li');
+      const rating = review.rating_star ? ` · ${review.rating_star}★` : '';
+      item.textContent = `#${review.rating_id}${rating}`;
+      list.append(item);
+    }
+    sources.append(heading, list);
+    turn.append(sources);
+  }
+  return turn;
+}
+
+async function restoreHistory(current: Selection) {
+  if (!current.historyKey) return;
+  const version = current.historyVersion = (current.historyVersion ?? 0) + 1;
   try {
-    const response = await send<ChatAnswer>({ type: 'ASK_REVIEWS', id, question, previousQuestion });
-    if (id !== chatAnalysisId || (await chrome.storage.local.get('analysisId')).analysisId !== id) return;
-    if (!response.ok || !response.data) throw Error(response.error ?? 'Hỏi đáp đang tạm gián đoạn.');
-    const followUp = /^(?:còn )?(?:(?:có )?bao nhiêu(?: (?:người|review|đánh giá)(?: (?:nói|thấy|nhắc đến) (?:vậy|thế))?)?|(?:chiếm )?bao nhiêu phần trăm|có nhiều không)[?.!]*$/i;
-    if (!followUp.test(question)) previousQuestion = question;
-    const { answer, evidence, mode, product_evidence: productEvidence = [] } = response.data;
+    const history: ChatTurn[] = (await chrome.storage.local.get(current.historyKey))[current.historyKey] ?? [];
+    if (current !== selection || chatAnalysisId !== current.id || version !== current.historyVersion) return;
+    const output = $('chat-output');
+    output.replaceChildren(...history.slice().reverse().map(renderTurn));
+    output.scrollTop = 0;
+  } catch {
+    if (current === selection) $('chat-status').textContent = 'Không tải được lịch sử hỏi đáp.';
+  }
+}
+
+$('chat-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const current = selection;
+  const id = chatAnalysisId;
+  const question = chatQuestion.value.trim();
+  if (!id || !question || chatSubmit.disabled) return;
+  chatSubmit.disabled = true;
+  $('chat-status').textContent = 'Đang tìm thông tin để trả lời…';
+  try {
+    const response = await send({ type: 'ASK_REVIEWS', id, question });
+    if (current !== selection) return;
+    if (!response.ok) throw Error(response.error ?? 'Hỏi đáp đang tạm gián đoạn.');
     if (chatQuestion.value.trim() === question) chatQuestion.value = '';
-    text.textContent = answer;
-    if (productEvidence.length) {
-      const sources = document.createElement('details');
-      const heading = document.createElement('summary');
-      heading.textContent = 'Xem thông tin từ trang sản phẩm Shopee';
-      const list = document.createElement('ul');
-      for (const source of productEvidence) {
-        const item = document.createElement('li');
-        item.textContent = `[Shopee ${source.id}] ${source.text}`;
-        list.append(item);
-      }
-      sources.append(heading, list);
-      turn.append(sources);
-    } else if (mode === 'product') {
-      const source = document.createElement('small');
-      source.textContent = 'Nguồn từ trang sản phẩm Shopee tại thời điểm phân tích';
-      turn.append(source);
-    }
-    if (evidence.length) {
-      const sources = document.createElement('details');
-      const heading = document.createElement('summary');
-      heading.textContent = `Xem ${evidence.length} review dẫn chứng`;
-      const list = document.createElement('ul');
-      for (const review of evidence) {
-        const item = document.createElement('li');
-        const rating = review.rating_star ? ` · ${review.rating_star}★` : '';
-        item.textContent = `#${review.rating_id}${rating}`;
-        list.append(item);
-      }
-      sources.append(heading, list);
-      turn.append(sources);
-    }
+    $('chat-status').textContent = '';
   } catch (error) {
-    if (id === chatAnalysisId) text.textContent = error instanceof Error ? error.message : 'Hỏi đáp đang tạm gián đoạn.';
+    if (current === selection) $('chat-status').textContent = error instanceof Error ? error.message : 'Hỏi đáp đang tạm gián đoạn.';
   } finally {
-    if (id === chatAnalysisId) chatSubmit.disabled = false;
+    if (current === selection) chatSubmit.disabled = false;
   }
 });
 
@@ -168,15 +186,40 @@ function renderResult(job: Analysis) {
   panel.replaceChildren(title, message);
 }
 
-async function refresh() {
-  if (refreshing) return;
-  refreshing = true;
+async function loadAnalysis(current: Selection) {
+  if (!current.id || current.loading || current.job?.status === 'done' || current.job?.status === 'failed') return;
+  current.loading = true;
   try {
-    const { jwt, email, sentCount, lastItemId, analysisId, authMode: mode } = await chrome.storage.local.get(['jwt', 'email', 'sentCount', 'lastItemId', 'analysisId', 'authMode']);
-    const showAuth = mode !== 'account' || !jwt;
+    const response = await send({ type: 'GET_ANALYSIS', id: current.id });
+    if (current !== selection) return;
+    if (!response.ok || !response.data) throw Error(response.error ?? 'Không tải được kết quả phân tích.');
+    current.job = response.data;
+    renderResult(current.job);
+    setChat(current.job);
+    showError();
+  } catch (error) {
+    if (current === selection) showError(error instanceof Error ? error.message : 'Không tải được kết quả phân tích.');
+  } finally {
+    current.loading = false;
+  }
+}
+
+const popupStateKeys = ['jwt', 'email', 'sentCount', 'lastItemId', 'analysisId', 'authMode', 'cachedAnalysis'];
+async function refresh() {
+  const version = ++refreshVersion;
+  try {
+    const { jwt, email, sentCount, lastItemId, analysisId, authMode: mode, cachedAnalysis } =
+      await chrome.storage.local.get(popupStateKeys);
+    if (version !== refreshVersion) return;
+    const showAuth = mode !== 'account' || !jwt || !tokenValid(jwt);
+    $('popup-loading').hidden = true;
     $('auth-section').hidden = !showAuth;
-    $('dashboard').hidden = showAuth || !jwt;
-    if (showAuth || !jwt) { setChat(); return; }
+    $('dashboard').hidden = showAuth;
+    if (showAuth) {
+      selection = {};
+      setChat();
+      return;
+    }
     $('account-email').textContent = email ?? 'Tài khoản đã đăng nhập';
     $('sent-count').textContent = String(sentCount ?? 0);
     $('product').textContent = lastItemId
@@ -184,20 +227,26 @@ async function refresh() {
       : 'Mở trang sản phẩm rồi bấm “Phân tích sản phẩm”.';
     analyseButton.hidden = !lastItemId || !sentCount;
     $('result').hidden = !analysisId;
-    if (!analysisId || (chatAnalysisId && chatAnalysisId !== analysisId)) setChat();
-    if (analysisId) {
-      const response = await send({ type: 'GET_ANALYSIS', id: analysisId });
-      if ((await chrome.storage.local.get('analysisId')).analysisId !== analysisId) return;
-      if (response.ok && response.data) {
-        setChat(response.data);
-        renderResult(response.data);
-      }
-      else showError(response.error ?? 'Không tải được kết quả phân tích.');
+    const historyKey = email && lastItemId ? chatHistoryKey(email, lastItemId) : undefined;
+    if (selection.id !== analysisId || selection.jwt !== jwt || selection.historyKey !== historyKey) {
+      selection = { id: analysisId, jwt, historyKey };
+      setChat();
+      showError();
+      if (analysisId) renderResult({});
     }
+    if (analysisId && cachedAnalysis?.email === email && cachedAnalysis?.data?.id === analysisId &&
+        cachedAnalysis.data.status === 'done' && selection.job?.status !== 'done') {
+      selection.job = cachedAnalysis.data;
+      renderResult(cachedAnalysis.data);
+      setChat(cachedAnalysis.data);
+      showError();
+    }
+    void loadAnalysis(selection);
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Không kết nối được với tiện ích.');
-  } finally {
-    refreshing = false;
+    if (version === refreshVersion) {
+      $('popup-loading').hidden = true;
+      showError(error instanceof Error ? error.message : 'Không kết nối được với tiện ích.');
+    }
   }
 }
 
@@ -258,6 +307,10 @@ analyseButton.addEventListener('click', async () => {
     analyseButton.textContent = 'Phân tích lại mẫu đã lưu';
   }
 });
-chrome.storage.onChanged.addListener(() => { void refresh(); });
-setInterval(() => { void refresh(); }, 3000);
-void send({ type: 'ENSURE_SESSION' }).then(() => refresh(), () => refresh());
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (popupStateKeys.some(key => key in changes)) void refresh();
+  if (selection.historyKey && selection.historyKey in changes) void restoreHistory(selection);
+});
+setInterval(() => { void loadAnalysis(selection); }, 3000);
+void refresh();
