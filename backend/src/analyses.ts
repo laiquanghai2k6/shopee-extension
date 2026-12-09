@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { ANALYSIS_REVIEW_LIMIT, type ProductInfo } from './analysis-input';
 import { enforceRate } from './platform';
 import { buildAnalysisSummary } from './analysis-summary';
+import { answerFromAnalysisReport } from './analysis-chat';
 
 const aspectResult = z.strictObject({
   counts: z.strictObject({
@@ -175,9 +176,11 @@ export class AnalysesController {
     await enforceRate(`chat:${req.userId}`, 12, 60, res);
     const row = await this.ownedAnalysis(id, req.userId);
     if (row.status !== 'done') throw new ConflictException('Hãy chờ phân tích hoàn tất rồi đặt câu hỏi.');
+    res.setHeader('Cache-Control', 'private, no-store');
+    const reportAnswer = row.result && answerFromAnalysisReport(row.result, question, previous_question);
+    if (reportAnswer) return chatResponse.parse(reportAnswer);
     if (!row.result?.chat_corpus) throw new ConflictException('Hãy phân tích lại sản phẩm để bật hỏi đáp.');
     const { AI_CHAT_URL: url, AI_SERVICE_TOKEN: token } = process.env;
-    res.setHeader('Cache-Control', 'private, no-store');
     try {
       if (!url || !token) throw Error('AI chat is not configured');
       const response = await fetch(url, {

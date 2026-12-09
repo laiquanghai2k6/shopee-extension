@@ -1,7 +1,7 @@
 """Select report evidence from the same review sample used by sentiment analysis."""
 import re
 
-from review_statistics import taste_summary
+from review_statistics import is_food_product, taste_summary
 from signals import clean_text, normalized
 
 
@@ -15,10 +15,6 @@ NO_EXPERIENCE = re.compile(
     r"|chưa (?:có )?(?:đánh giá|nhận xét)|chưa (?:nhận được|nhận) hàng"
     r"|mới (?:vừa )?nhận(?: được)? hàng|sẽ (?:dùng|ăn|thử)(?: thử| sau)?"
     r"|nếu (?:ngon|tốt|ổn) sẽ (?:ủng hộ|mua lại)(?: dài| dài dài| tiếp)?)"
-)
-FOOD_CUES = re.compile(
-    r"\b(?:thực phẩm|đồ ăn|đồ uống|món ăn|lạp xưởng|xúc xích|ăn thử|ăn ngon|uống ngon|"
-    r"khẩu vị|vừa miệng|rã đông|hương vị|nêm nếm|quá mặn|quá ngọt)\b"
 )
 
 
@@ -60,11 +56,10 @@ def report_details(rows, predictions, aspects, title):
     issues = [{"aspect": label, "text": f"{len(examples)} nội dung phản ánh khác nhau. Một review viết “{next(iter(examples.values()))}”"}
               for label, examples in ranked[:3]]
 
-    taste = taste_summary(rows)
-    counts = taste["counts"]
+    taste = taste_summary(rows) if is_food_product(title) else None
     product_aspects = []
-    if sum(counts.values()) and (FOOD_CUES.search(normalized(title)) or any(
-            FOOD_CUES.search(normalized(row["comment"])) for row in rows)):
-        product_aspects.append({"label": "Hương vị", "total": sum(counts.values()),
+    if taste and (total := sum(taste["counts"].values())):
+        counts = taste["counts"]
+        product_aspects.append({"label": "Hương vị", "total": total,
                                 "pos": counts["positive"], "neu": counts["mixed"], "neg": counts["negative"]})
     return {"samples": samples, "issues": issues, "productAspects": product_aspects}, taste

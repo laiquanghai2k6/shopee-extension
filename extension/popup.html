@@ -68,7 +68,8 @@
       <p class="subhead">Thu thập review và xem kết quả phân tích ngay tại đây.</p>
     </header>
     <main>
-      <section id="auth-section">
+      <p id="popup-loading" role="status">Đang mở tiện ích…</p>
+      <section id="auth-section" hidden>
         <div class="tabs" role="tablist" aria-label="Tài khoản">
           <button id="tab-login" class="tab active" type="button" role="tab" aria-selected="true">Đăng nhập</button>
           <button id="tab-register" class="tab" type="button" role="tab" aria-selected="false">Tạo tài khoản</button>
@@ -96,13 +97,14 @@
             <button id="chat-submit" class="primary" type="submit">Hỏi</button>
           </form>
           <div id="chat-output" role="status" aria-live="polite"></div>
+          <p id="chat-status" role="status"></p>
         </section>
         <div id="result" class="result" hidden aria-live="polite"></div>
       </section>
       <p id="error" class="error" role="alert" hidden></p>
     </main>
     <footer>Review của sản phẩm được gửi đến server để tạo phân tích.</footer>
-    <script src="report.js"></script>
-    <script src="popup.js"></script>
+    <script src="report.js" defer></script>
+    <script src="popup.js" defer></script>
   </body>
 </html>
