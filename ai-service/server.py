@@ -144,7 +144,9 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
         except Exception:
             logger.exception("Review relevance suggestions failed")
     result["chat_corpus"] = new_corpus(product_title, valid)
-    result["report_details"], result["taste"] = report_details(valid, predictions, aspect_predictions, product_title)
+    result["report_details"], taste = report_details(valid, predictions, aspect_predictions, product_title)
+    if taste is not None:
+        result["taste"] = taste
     return result
 
 

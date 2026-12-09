@@ -23,4 +23,4 @@ export type ChatAnswer = {
   product_evidence?: { id: string; text: string }[];
   mode: 'llm' | 'extractive' | 'statistics' | 'insufficient' | 'product';
 };
-export type ExtensionMessage = { type: 'SEND_REVIEWS'; shopid: string; itemid: string; star: StarFilter; ratings: Rating[] } | { type: 'LOGIN' | 'REGISTER'; email: string; password: string } | { type: 'GOOGLE_LOGIN' } | { type: 'ENSURE_SESSION' } | { type: 'ANALYSE'; itemid: string; ratingIds?: string[]; productTitle?: string; productInfo?: ProductInfo; requestId?: string } | { type: 'GET_ANALYSIS'; id: string } | { type: 'ASK_REVIEWS'; id: string; question: string; previousQuestion?: string };
+export type ExtensionMessage = { type: 'SEND_REVIEWS'; shopid: string; itemid: string; star: StarFilter; ratings: Rating[] } | { type: 'LOGIN' | 'REGISTER'; email: string; password: string } | { type: 'GOOGLE_LOGIN' } | { type: 'ENSURE_SESSION' } | { type: 'ANALYSE'; itemid: string; ratingIds?: string[]; productTitle?: string; productInfo?: ProductInfo; requestId?: string } | { type: 'GET_ANALYSIS' | 'OPEN_POPUP'; id: string } | { type: 'ASK_REVIEWS'; id: string; question: string };

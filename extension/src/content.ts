@@ -32,91 +32,188 @@ function getProductTitle() {
   }
 }
 
-let fetching = false;
 const analysisStars = [5, 4, 3, 2, 1] as const;
+type ProductIds = NonNullable<ReturnType<typeof getIds>>;
 type AnalysisReply = { ok: boolean; error?: string; data?: { status: string; result?: {
-  sentiment: string; total: number; counts: { positive: number; neutral: number; negative: number };
+  counts: { positive: number; neutral: number; negative: number };
 } | null } };
+type AnalysisControls = {
+  ids: ProductIds;
+  panel: HTMLDivElement;
+  analyse: HTMLButtonElement;
+  open: HTMLButtonElement;
+  status: HTMLDivElement;
+  readyId?: string;
+};
+let controls: AnalysisControls | undefined;
 
-async function followAnalysis(id: string, button: HTMLButtonElement) {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    await new Promise(resolve => setTimeout(resolve, 3000));
-    const response = await Promise.race([
+function isCurrent(view: AnalysisControls) {
+  const ids = getIds();
+  return view.panel.isConnected && ids?.shopid === view.ids.shopid && ids.itemid === view.ids.itemid;
+}
+
+function showResult(view: AnalysisControls, id?: string) {
+  view.readyId = id;
+  view.open.hidden = !id;
+  view.open.style.display = id ? '' : 'none';
+}
+
+async function readAnalysis(id: string) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
       sendExtensionMessage<AnalysisReply>({ type: 'GET_ANALYSIS', id } satisfies ExtensionMessage),
-      new Promise<never>((_, reject) => setTimeout(() => reject(Error('Không tải được trạng thái phân tích')), 15000)),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(Error('Không tải được trạng thái phân tích.')), 15000);
+      }),
     ]);
-    if (!response?.ok) throw Error(response?.error ?? 'Không tải được kết quả');
-    if (response.data?.status === 'failed') throw Error('AI phân tích thất bại. Kiểm tra log worker và ai-service.');
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function followAnalysis(id: string, view: AnalysisControls) {
+  while (isCurrent(view)) {
+    const response = await readAnalysis(id);
+    if (!isCurrent(view)) return;
+    if (!response?.ok) throw Error(response?.error ?? 'Không tải được kết quả.');
+    if (response.data?.status === 'failed') throw Error('Phân tích thất bại. Hãy thử lại.');
     if (response.data?.status === 'done') {
-      const result = response.data.result;
-      if (!result?.counts) throw Error('Kết quả cũ hoặc không hợp lệ. Hãy phân tích lại.');
-      const labels: Record<string, string> = { positive: 'Tích cực', neutral: 'Trung tính', negative: 'Tiêu cực', mixed: 'Hỗn hợp', unknown: 'Chưa đủ dữ liệu' };
-      button.textContent = `${labels[result.sentiment] ?? result.sentiment}: ${result.counts.positive} tích cực, ${result.counts.neutral} trung tính, ${result.counts.negative} tiêu cực. Mở tiện ích để xem chi tiết.`;
+      if (!response.data.result?.counts) throw Error('Kết quả cũ hoặc không hợp lệ. Hãy phân tích lại.');
+      const { analysisId, lastItemId } = await chrome.storage.local.get(['analysisId', 'lastItemId']);
+      if (isCurrent(view) && analysisId === id && lastItemId === view.ids.itemid) showResult(view, id);
       return;
     }
-    button.textContent = response.data?.status === 'running' ? 'AI đang phân tích review...' : 'Đang chờ AI phân tích...';
+    view.analyse.textContent = response.data?.status === 'running' ? 'AI đang phân tích review…' : 'Đang chờ AI phân tích…';
+    await new Promise(resolve => setTimeout(resolve, 3000));
   }
-  button.textContent = 'AI vẫn đang xử lý. Mở tiện ích để xem kết quả sau.';
 }
 
-async function restoreAnalysis(itemid: string, button: HTMLButtonElement) {
-  const storage = globalThis.chrome?.storage?.local;
-  if (!storage || !globalThis.chrome?.runtime?.id) return;
-  const { lastItemId, analysisId } = await storage.get(['lastItemId', 'analysisId']);
-  if (!analysisId || lastItemId !== itemid || fetching || !button.isConnected) return;
-  fetching = true; button.disabled = true;
-  button.textContent = 'Đang tải kết quả phân tích gần nhất...';
-  try { await followAnalysis(analysisId, button); }
-  catch (error) { button.textContent = error instanceof Error ? error.message : 'Không tải được kết quả'; }
-  finally { button.disabled = false; fetching = false; }
+async function runAnalysis(view: AnalysisControls, action: () => Promise<void>, label: string) {
+  if (view.analyse.disabled || !isCurrent(view)) return;
+  showResult(view);
+  view.status.textContent = '';
+  view.analyse.disabled = true;
+  view.analyse.style.cursor = 'wait';
+  view.analyse.setAttribute('aria-busy', 'true');
+  view.analyse.textContent = label;
+  try {
+    await action();
+  } catch (error) {
+    if (isCurrent(view)) view.status.textContent = error instanceof Error ? error.message : 'Không tải được kết quả.';
+  } finally {
+    view.analyse.disabled = false;
+    view.analyse.style.cursor = 'pointer';
+    view.analyse.removeAttribute('aria-busy');
+    view.analyse.textContent = 'Phân tích sản phẩm';
+  }
 }
-function ensureButton() {
+
+async function restoreAnalysis(view: AnalysisControls) {
+  if (!globalThis.chrome?.runtime?.id) return;
+  try {
+    const { lastItemId, analysisId, cachedAnalysis, email } =
+      await chrome.storage.local.get(['lastItemId', 'analysisId', 'cachedAnalysis', 'email']);
+    if (!isCurrent(view) || view.analyse.disabled) return;
+    if (!analysisId || lastItemId !== view.ids.itemid) {
+      showResult(view);
+      return;
+    }
+    if (view.readyId === analysisId) return;
+    if (cachedAnalysis?.email === email && cachedAnalysis?.data?.id === analysisId && cachedAnalysis.data.status === 'done') {
+      view.status.textContent = '';
+      showResult(view, analysisId);
+      return;
+    }
+    await runAnalysis(view, () => followAnalysis(analysisId, view), 'Đang tải trạng thái phân tích…');
+  } catch (error) {
+    if (isCurrent(view)) view.status.textContent = error instanceof Error ? error.message : 'Không tải được kết quả.';
+  }
+}
+
+async function analyseProduct(view: AnalysisControls) {
+  const { ids, analyse } = view;
+  const session = await sendExtensionMessage<{ ok: boolean; error?: string }>({ type: 'ENSURE_SESSION' } satisfies ExtensionMessage);
+  if (!session?.ok) throw Error(session?.error ?? 'Không kết nối được API.');
+  if (!isCurrent(view)) return;
+  const ratingIds = new Set<string>();
+  const productTitle = getProductTitle();
+  for (const star of analysisStars) {
+    analyse.textContent = `Đang lấy review ${star}★ · đã lưu ${ratingIds.size}`;
+    const ratings = await fetchStar(ids, star);
+    if (!isCurrent(view)) return;
+    if (!ratings.length) continue;
+    analyse.textContent = `Đang lưu ${ratings.length} review ${star}★`;
+    const stored = await sendExtensionMessage<{ ok: boolean; ratingIds?: string[]; error?: string }>(
+      { type: 'SEND_REVIEWS', ...ids, star, ratings } satisfies ExtensionMessage,
+    );
+    if (!isCurrent(view)) return;
+    if (!stored?.ok || !stored.ratingIds) throw Error(stored?.error ?? 'Không lưu được nhóm review.');
+    for (const id of stored.ratingIds) ratingIds.add(id);
+  }
+  if (!ratingIds.size) throw Error('Sản phẩm không có review hợp lệ để phân tích.');
+  analyse.textContent = 'Đang gửi yêu cầu phân tích…';
+  const analysis = await sendExtensionMessage<{ ok: boolean; data?: { id: string }; error?: string }>(
+    { type: 'ANALYSE', itemid: ids.itemid, ratingIds: [...ratingIds], productTitle,
+      productInfo: products.get(`${ids.shopid}:${ids.itemid}`), requestId: crypto.randomUUID() } satisfies ExtensionMessage,
+  );
+  if (!analysis?.ok || !analysis.data?.id) throw Error(analysis?.error ?? 'Không tạo được lượt phân tích.');
+  await followAnalysis(analysis.data.id, view);
+}
+
+function ensureButtons() {
   if (!document.body) return;
-  let button = document.getElementById('sra-analyse') as HTMLButtonElement | null;
-  if (!getIds()) { button?.remove(); return; }
-  if (button) return;
-  button = document.createElement('button');
-  button.id = 'sra-analyse';
-  button.textContent = 'Phân tích sản phẩm';
-  Object.assign(button.style, { position: 'fixed', right: '22px', bottom: '82px', zIndex: '2147483647', maxWidth: '230px', padding: '11px 16px', background: '#ee4d2d', color: '#fff', border: '1px solid #d94123', borderRadius: '999px', boxShadow: '0 7px 22px rgba(137,52,26,.28)', cursor: 'pointer', fontFamily: 'system-ui,sans-serif', fontWeight: '700', fontSize: '13px' });
-  document.body.appendChild(button);
-  button.onclick = async () => {
-    const ids = getIds(); if (!ids || fetching) return;
-    fetching = true; button!.disabled = true; button!.textContent = 'Đang kết nối...';
+  if (controls && isCurrent(controls)) return;
+  controls?.panel.remove();
+  controls = undefined;
+  const ids = getIds();
+  if (!ids) return;
+
+  const panel = document.createElement('div');
+  panel.id = 'sra-controls';
+  Object.assign(panel.style, { position: 'fixed', right: '22px', bottom: '82px', zIndex: '2147483647',
+    display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px', maxWidth: '250px',
+    fontFamily: 'system-ui, sans-serif', fontSize: '13px' });
+  const analyse = document.createElement('button');
+  analyse.id = 'sra-analyse';
+  analyse.type = 'button';
+  analyse.textContent = 'Phân tích sản phẩm';
+  const open = document.createElement('button');
+  open.id = 'sra-open-popup';
+  open.type = 'button';
+  open.textContent = 'Mở tiện ích';
+  for (const button of [analyse, open]) {
+    Object.assign(button.style, { padding: '11px 16px', border: '1px solid #d94123', borderRadius: '10px',
+      boxShadow: '0 4px 16px rgba(137,52,26,.20)', cursor: 'pointer', fontWeight: '700', fontSize: '13px' });
+  }
+  Object.assign(analyse.style, { background: '#ee4d2d', color: '#fff' });
+  Object.assign(open.style, { background: '#fff', color: '#be3820' });
+  const status = document.createElement('div');
+  status.setAttribute('role', 'status');
+  Object.assign(status.style, { color: '#a32f19', background: '#fff', textAlign: 'right' });
+
+  const view: AnalysisControls = { ids, panel, analyse, open, status };
+  controls = view;
+  showResult(view);
+  panel.append(status, open, analyse);
+  document.body.appendChild(panel);
+  analyse.onclick = () => { void runAnalysis(view, () => analyseProduct(view), 'Đang kết nối…'); };
+  open.onclick = async () => {
+    if (!view.readyId || open.disabled || !isCurrent(view)) return;
+    open.disabled = true;
+    view.status.textContent = '';
     try {
-      const session = await sendExtensionMessage<{ ok: boolean; error?: string }>({ type: 'ENSURE_SESSION' } satisfies ExtensionMessage);
-      if (!session?.ok) throw Error(session?.error ?? 'Không kết nối được API');
-      const ratingIds = new Set<string>();
-      const productTitle = getProductTitle();
-      for (const star of analysisStars) {
-        if (getIds()?.itemid !== ids.itemid) throw Error('Trang sản phẩm đã thay đổi.');
-        button!.textContent = `Đang lấy review ${star}★ · đã lưu ${ratingIds.size}`;
-        const ratings = await fetchStar(ids, star);
-        if (!ratings.length) continue;
-        button!.textContent = `Đang lưu ${ratings.length} review ${star}★`;
-        const stored = await sendExtensionMessage<{ ok: boolean; ratingIds?: string[]; error?: string }>(
-          { type: 'SEND_REVIEWS', ...ids, star, ratings } satisfies ExtensionMessage,
-        );
-        if (!stored?.ok || !stored.ratingIds) throw Error(stored?.error ?? 'Không lưu được nhóm review.');
-        for (const id of stored.ratingIds) ratingIds.add(id);
-      }
-      if (getIds()?.itemid !== ids.itemid) throw Error('Trang sản phẩm đã thay đổi.');
-      if (!ratingIds.size) throw Error('Sản phẩm không có review hợp lệ để phân tích.');
-      const analysis = await sendExtensionMessage<{ ok: boolean; data?: { id: string }; error?: string }>(
-        { type: 'ANALYSE', itemid: ids.itemid, ratingIds: [...ratingIds], productTitle,
-          productInfo: products.get(`${ids.shopid}:${ids.itemid}`), requestId: crypto.randomUUID() } satisfies ExtensionMessage,
+      const response = await sendExtensionMessage<{ ok: boolean; error?: string }>(
+        { type: 'OPEN_POPUP', id: view.readyId } satisfies ExtensionMessage,
       );
-      if (!analysis?.ok || !analysis.data?.id) throw Error(analysis?.error ?? 'Không tạo được lượt phân tích.');
-      await followAnalysis(analysis.data.id, button!);
+      if (!response?.ok) throw Error(response?.error ?? 'Không mở được tiện ích.');
     } catch (error) {
-      button!.textContent = error instanceof Error ? error.message : 'Không kết nối được API';
+      if (isCurrent(view)) view.status.textContent = error instanceof Error ? error.message : 'Không mở được tiện ích.';
     } finally {
-      button!.disabled = false; fetching = false;
+      open.disabled = false;
     }
   };
-  void restoreAnalysis(getIds()!.itemid, button).catch(() => {
-    if (!fetching) button!.textContent = 'Không tải được kết quả cũ. Bấm để phân tích lại.';
-  });
+  void restoreAnalysis(view);
 }
 
 function fetchStar(ids: NonNullable<ReturnType<typeof getIds>>, star: StarFilter) {
@@ -139,8 +236,13 @@ function fetchStar(ids: NonNullable<ReturnType<typeof getIds>>, star: StarFilter
   });
 }
 function startAnalysisButton() {
-  ensureButton();
-  setInterval(ensureButton, 1000);
+  ensureButtons();
+  setInterval(ensureButtons, 1000);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (controls && area === 'local' && ('analysisId' in changes || 'lastItemId' in changes)) {
+      void restoreAnalysis(controls);
+    }
+  });
 }
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', startAnalysisButton, { once: true });

@@ -1,14 +1,9 @@
-import { REVIEW_LIMIT_PER_STAR, type ExtensionMessage, type Review } from './messages';
+import { REVIEW_LIMIT_PER_STAR, type ChatAnswer, type ExtensionMessage, type Review } from './messages';
 import { normalize } from './normalize';
+import { CHAT_HISTORY_LIMIT, FOLLOW_UP, chatHistoryKey, tokenValid, type ChatTurn } from './popup-storage';
 const BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-function tokenValid(token: string) {
-  try {
-    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const exp = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '='))).exp;
-    return typeof exp === 'number' && exp > Date.now() / 1000 + 30;
-  } catch { return false; }
-}
+const activeChats = new Set<string>();
 async function api(path: string, method: string, body?: unknown, idempotencyKey?: string) {
   const { jwt } = await chrome.storage.local.get('jwt');
   if (!jwt && !path.startsWith('/auth/')) throw Error('Vui lòng đăng nhập trong tiện ích trước khi sử dụng.');
@@ -18,8 +13,8 @@ async function api(path: string, method: string, body?: unknown, idempotencyKey?
   return data;
 }
 async function ensureSession() {
-  const { jwt, authMode } = await chrome.storage.local.get(['jwt', 'authMode']);
-  if (authMode === 'account' && jwt && tokenValid(jwt)) return;
+  const session = await chrome.storage.local.get(['jwt', 'authMode', 'email', 'lastItemId', 'analysisId']);
+  if (session.authMode === 'account' && session.jwt && tokenValid(session.jwt)) return session;
   await chrome.storage.local.remove(['jwt', 'email', 'authMode', 'sentCount', 'lastItemId', 'analysisId']);
   throw Error('Vui lòng đăng nhập trong tiện ích trước khi sử dụng.');
 }
@@ -69,12 +64,57 @@ async function handle(msg: ExtensionMessage, sender: chrome.runtime.MessageSende
     });
     return { ok: true, data };
   }
-  if (msg.type === 'GET_ANALYSIS') { await ensureSession(); return { ok: true, data: await api(`/analyses/${encodeURIComponent(msg.id)}`, 'GET') }; }
+  if (msg.type === 'GET_ANALYSIS') {
+    const { jwt, email } = await ensureSession();
+    const data = await api(`/analyses/${encodeURIComponent(msg.id)}`, 'GET');
+    if (data.status === 'done') {
+      const current = await chrome.storage.local.get(['jwt', 'analysisId']);
+      if (current.jwt === jwt && current.analysisId === msg.id) {
+        await chrome.storage.local.set({ cachedAnalysis: { email, data: {
+          id: data.id, status: data.status, analysis: data.analysis, chat_available: data.chat_available,
+        } } }).catch(() => {});
+      }
+    }
+    return { ok: true, data };
+  }
+  if (msg.type === 'OPEN_POPUP') {
+    if (!sender.url?.startsWith('https://shopee.vn/') || sender.tab?.windowId === undefined) {
+      throw Error('Hãy mở tiện ích từ trang sản phẩm Shopee.');
+    }
+    const { analysisId, lastItemId } = await ensureSession();
+    const itemId = new URL(sender.url).pathname.match(/i\.\d+\.(\d+)/)?.[1];
+    if (!itemId || itemId !== lastItemId || msg.id !== analysisId) {
+      throw Error('Kết quả đang mở thuộc lần phân tích khác. Hãy phân tích sản phẩm này để xem kết quả.');
+    }
+    try {
+      await chrome.action.openPopup({ windowId: sender.tab.windowId });
+    } catch {
+      throw Error('Không mở được cửa sổ tiện ích. Hãy bấm biểu tượng tiện ích trên Chrome.');
+    }
+    return { ok: true };
+  }
   if (msg.type === 'ASK_REVIEWS') {
     if (sender.url !== chrome.runtime.getURL('popup.html')) throw Error('Hãy mở popup của tiện ích để đặt câu hỏi.');
-    await ensureSession();
-    const data = await api(`/analyses/${encodeURIComponent(msg.id)}/chat`, 'POST', { question: msg.question, previous_question: msg.previousQuestion });
-    return { ok: true, data };
+    const { jwt, email, lastItemId, analysisId } = await ensureSession();
+    if (!email || !lastItemId || analysisId !== msg.id) throw Error('Sản phẩm đã thay đổi. Hãy đặt lại câu hỏi.');
+    const key = chatHistoryKey(email, lastItemId);
+    if (activeChats.has(key)) throw Error('Chatbot đang xử lý câu hỏi trước.');
+    activeChats.add(key);
+    try {
+      const history: ChatTurn[] = (await chrome.storage.local.get(key))[key] ?? [];
+      const previous = history.slice().reverse().find(turn => turn.analysisId === msg.id && !FOLLOW_UP.test(turn.question));
+      const data: ChatAnswer = await api(`/analyses/${encodeURIComponent(msg.id)}/chat`, 'POST', {
+        question: msg.question, previous_question: previous?.question,
+      });
+      const turn: ChatTurn = { analysisId: msg.id, question: msg.question, response: {
+        ...data, evidence: data.evidence.map(({ rating_id, rating_star }) => ({ rating_id, rating_star })),
+      } };
+      const turns = [...history, turn].slice(-CHAT_HISTORY_LIMIT);
+      if ((await chrome.storage.local.get('jwt')).jwt === jwt) await chrome.storage.local.set({ [key]: turns });
+      return { ok: true };
+    } finally {
+      activeChats.delete(key);
+    }
   }
   if (msg.type === 'SEND_REVIEWS') {
     if (!sender.url?.startsWith('https://shopee.vn/') || !/^\d+$/.test(msg.shopid) || !/^\d+$/.test(msg.itemid) ||
