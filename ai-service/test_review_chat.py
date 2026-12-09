@@ -59,6 +59,42 @@ class ReviewChatTest(unittest.TestCase):
         self.assertEqual(len(answer["evidence"]), 2)
         generate.assert_not_called()
 
+    def test_taste_description_uses_review_details_instead_of_opinion_counts(self):
+        corpus = new_corpus("Lạp xưởng", [
+            {"rating_id": "1", "rating_star": 5, "comment": "Có vị ngọt nhẹ, hơi cay và mùi khói."},
+            {"rating_id": "2", "rating_star": 5, "comment": "Hơi cay nhưng không quá mặn."},
+            {"rating_id": "3", "rating_star": 5, "comment": "Chưa đánh giá mùi vị vì chưa ăn."},
+        ])
+        answer = self.chat.answer("Hương vị có gì vậy?", corpus, {"positive": 3})
+        self.assertEqual(answer["mode"], "statistics")
+        self.assertIn("Cay — 2 review", answer["answer"])
+        self.assertIn("Ngọt — 1 review", answer["answer"])
+        self.assertIn("Mùi khói — 1 review", answer["answer"])
+        self.assertNotIn("Mặn", answer["answer"])
+        self.assertNotIn("Chua", answer["answer"])
+        self.assertEqual([row["rating_id"] for row in answer["evidence"]], ["1"])
+
+    def test_taste_description_acknowledges_when_reviews_only_say_good_or_bad(self):
+        corpus = new_corpus("Lạp xưởng", [
+            {"rating_id": "1", "rating_star": 5, "comment": "Ăn ngon."},
+            {"rating_id": "2", "rating_star": 3, "comment": "Không ngon."},
+        ])
+        answer = self.chat.answer("Hương vị có gì vậy?", corpus, {"positive": 1, "negative": 1})
+        self.assertTrue(answer["answer"].startswith("Chưa tìm thấy mô tả đủ cụ thể"))
+        self.assertIn("1 review khen ngon, 1 review chê", answer["answer"])
+
+    def test_taste_question_ignores_mismatched_reviews_and_old_stats_for_sandals(self):
+        corpus = new_corpus("Dép bánh mì đi trong nhà", [
+            {"rating_id": "1", "rating_star": 5, "comment": "Ăn ngon, có vị ngọt nhẹ."},
+        ])
+        summary = {"taste": {"counts": {"positive": 1, "negative": 0, "mixed": 0}, "evidence": []}}
+        for question in ("Hương vị có gì vậy?", "Có bao nhiêu review khen ngon?"):
+            with self.subTest(question=question):
+                answer = self.chat.answer(question, corpus, {"positive": 1}, summary)
+                self.assertEqual(answer["mode"], "insufficient")
+                self.assertIn("Hương vị chỉ áp dụng cho thực phẩm hoặc đồ uống", answer["answer"])
+                self.assertEqual(answer["evidence"], [])
+
     def test_follow_up_uses_previous_topic_and_stars_use_sample_denominator(self):
         summary = {"star_counts": {"1": 3, "5": 7}}
         counts = {"positive": 2, "neutral": 0, "negative": 1}

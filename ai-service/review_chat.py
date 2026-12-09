@@ -13,8 +13,8 @@ from product_chat import (
 )
 from review_relevance import exclusion_reason
 from review_statistics import (
-    COUNT_QUESTION, FOLLOW_UP, STAR_QUESTION, STOMACH_PAIN, facet_for, normalized,
-    stomach_pain_answer, topic_answer, topic_for,
+    COUNT_QUESTION, FOLLOW_UP, STAR_QUESTION, STOMACH_PAIN, TASTE_DESCRIPTION_QUESTION, facet_for,
+    is_food_product, normalized, stomach_pain_answer, taste_description_answer, topic_answer, topic_for,
 )
 
 
@@ -434,6 +434,15 @@ class ReviewChat:
                     if not scoped_star or row["rating_star"] == int(scoped_star[1]))
             return stomach_pain_answer(rows)
         topic = topic_for(question, previous_question)
+        taste_description = TASTE_DESCRIPTION_QUESTION.fullmatch(text)
+        if (taste_description or topic == "taste") and not is_food_product(corpus["product_title"]):
+            return {
+                "answer": "Hương vị chỉ áp dụng cho thực phẩm hoặc đồ uống. Tiêu đề sản phẩm này không cho thấy đó là mặt hàng ăn uống.",
+                "evidence": [], "mode": "insufficient", "retrieval": "none",
+            }
+        if taste_description:
+            taste_counts = topic_answer("taste", total, summary, corpus["reviews"])
+            return taste_description_answer(eligible_reviews(corpus), taste_counts)
         facet = facet_for(question, previous_question)
         scoped = star is not None or re.search(r"\b(?:trong nhom|theo muc sao|so sanh|phan loai theo sao)\b", text)
         count_question = follow_up or bool(COUNT_QUESTION.search(text))

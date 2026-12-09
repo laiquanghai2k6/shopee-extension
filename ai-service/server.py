@@ -73,8 +73,6 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
         star = str(row.get("rating_star"))
         if star in star_counts:
             star_counts[star] += 1
-            if star_counts[star] > MAX_REVIEWS // 5:
-                raise ValueError("at most 1000 reviews per star rating")
         if not row["comment"].strip():
             continue
         with_text.append(row)
@@ -144,7 +142,9 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
         except Exception:
             logger.exception("Review relevance suggestions failed")
     result["chat_corpus"] = new_corpus(product_title, valid)
-    result["report_details"], result["taste"] = report_details(valid, predictions, aspect_predictions, product_title)
+    result["report_details"], taste = report_details(valid, predictions, aspect_predictions, product_title)
+    if taste is not None:
+        result["taste"] = taste
     return result
 
 

@@ -103,7 +103,7 @@ docker compose exec worker node -e "fetch('http://ai-service:9000/health').then(
 
 Endpoint `/health` cần có `status: ok`, aspect là `AspectTransformer`, ba cờ `review_risk`, `relevance`, `embedding` đều `true` và `ollama_model` là `shopee-review-qwen`. Lệnh kiểm tra `/api/version` xác nhận container kết nối được Ollama. Worker dùng `http://ai-service:9000/analyse` và tự khởi động khi Backend và AI Service đạt health check.
 
-Để kiểm tra toàn luồng, đăng ký hoặc đăng nhập trong popup, mở một sản phẩm có review trên Shopee, bấm **Phân tích sản phẩm** rồi mở báo cáo khi job hoàn tất. Thử hỏi **“Khách nhận xét thế nào về chất lượng và đóng gói?”** trong popup. Tiện ích phân tích lưu mẫu review vào PostgreSQL, tối đa 1.000 review mỗi mức sao và theo lô tối đa 50. Tiện ích thu thập riêng ghi JSON vào `received/`.
+Để kiểm tra toàn luồng, đăng ký hoặc đăng nhập trong popup, mở một sản phẩm có review trên Shopee, nhập **Tổng số review** (1–5.000), bấm **Phân tích sản phẩm** rồi mở báo cáo khi job hoàn tất. Tiện ích chia chỉ tiêu ban đầu cho 5 mức sao và bù từ các mức sao còn review nếu có nhóm thiếu. Báo cáo hiển thị số yêu cầu, số thu thập thực tế và số AI phân tích. Thử hỏi **“Khách nhận xét thế nào về chất lượng và đóng gói?”** trong popup. Mẫu được lưu vào PostgreSQL theo lô tối đa 50. Tiện ích thu thập riêng ghi JSON vào `received/`.
 
 ## 6. Xử lý lỗi
 
@@ -119,3 +119,31 @@ Endpoint `/health` cần có `status: ok`, aspect là `AspectTransformer`, ba c�
 | Job đang xử lý lâu | Xem log Worker và AI Service. Lần nạp model đầu hoặc mẫu review lớn trên CPU có thể cần thêm thời gian. |
 
 Swagger ở `http://localhost:8000/docs`, Prometheus ở `http://localhost:9090` và Grafana ở `http://localhost:3000`. Xem [tài liệu hai extension](docs/two-extensions.md) và [tài liệu huấn luyện](ai-service/README.md) nếu cần phát triển tiếp.
+
+## 7. Kiểm thử tự động (Automated Tests)
+
+Chạy kiểm tra kiểu (lint) và bộ test đơn vị/tích hợp từ thư mục gốc:
+
+```powershell
+# Backend lint & unit/chat tests (Vitest)
+npm.cmd --prefix backend run lint
+npx.cmd --prefix backend vitest run test/core.test.ts test/analysis-chat.test.ts
+
+# Backend E2E đầy đủ (cần PostgreSQL và Redis sẵn sàng)
+npm.cmd --prefix backend test
+
+# Extension lint & build
+npm.cmd --prefix extension run lint
+npm.cmd --prefix extension run build
+
+# AI Service unit tests (25 tests — không cần nạp model nặng)
+python -m unittest discover -s ai-service -p "test_*.py" -v
+```
+
+Ngoài ra, có thể import bộ Postman Collection tại `docs/postman/Shopee-Review-Analyzer.postman_collection.json` (hoặc `docs/openapi.yaml`) để kiểm thử API trực tiếp.
+
+## 8. Phương án demo dự phòng (Fallback Demo Plan)
+
+- **Khi mất mạng hoặc Shopee thay đổi/chặn XHR:** Chạy toàn bộ luồng trên dữ liệu đã seed sẵn (`docker compose exec backend node dist/seed.js`) hoặc đẩy batch review mẫu trực tiếp qua Swagger UI (`http://localhost:8000/docs`) / Postman Collection trên Docker local — không phụ thuộc kết nối Shopee.
+- **Khi Ollama trên máy host chưa bật hoặc quá tải:** `ai-service` tự động chuyển sang chế độ fallback trích xuất thống kê và tối đa 4 trích đoạn review kèm mã dẫn chứng từ FAISS/từ khóa, bảo đảm API `POST /api/v1/analyses/{id}/chat` vẫn phản hồi ổn định.
+- **Khi cần khôi phục dữ liệu mẫu sạch:** Chạy `docker compose exec backend node dist/seed.js` để nạp lại sản phẩm và review mẫu chuẩn.

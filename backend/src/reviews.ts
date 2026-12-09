@@ -23,6 +23,7 @@ const ingestDto = z.strictObject({ reviews: z.array(reviewDto).min(1).max(50) })
 });
 const analysisInput = z.strictObject({
   rating_ids: z.array(id).min(1).max(ANALYSIS_REVIEW_LIMIT).optional(),
+  requested_total: z.number().int().min(1).max(ANALYSIS_REVIEW_LIMIT).optional(),
   product_title: z.string().trim().min(1).max(500).optional(),
   product_info: productInfoSchema.optional(),
 });
@@ -102,29 +103,35 @@ export class ReviewsService {
 
   async createAnalysis(userId: string, itemId: string, key: string | undefined, body?: unknown) {
     parse(id, itemId);
-    const { rating_ids, product_title: productTitle, product_info: productInfo } = parse(analysisInput, body === undefined ? {} : body);
+    const { rating_ids, requested_total: requestedTotal, product_title: productTitle, product_info: productInfo } =
+      parse(analysisInput, body === undefined ? {} : body);
     const ratingIds = rating_ids && [...new Set(rating_ids)].sort();
+    if (requestedTotal !== undefined && (!ratingIds || ratingIds.length > requestedTotal)) {
+      throw new BadRequestException('Mẫu review phải được cung cấp và không được vượt tổng số yêu cầu.');
+    }
     const [product] = await db.select().from(products).where(eq(products.itemId, itemId));
     if (!product) throw new NotFoundException('Product not found');
     if (productInfo && (productInfo.item_id !== product.itemId || productInfo.shop_id !== product.shopId)) {
       throw new BadRequestException('Thông tin trang bán không thuộc sản phẩm đang phân tích.');
     }
-    const created = await db.transaction(async tx => runIdempotent(tx, userId, key, { itemId, ratingIds, productTitle, productInfo }, async () => {
+    const created = await db.transaction(async tx => runIdempotent(tx, userId, key, { itemId, ratingIds, productTitle, productInfo, requestedTotal }, async () => {
       if (ratingIds) {
         const found = await tx.select({ star: reviews.ratingStar }).from(reviews)
           .where(and(eq(reviews.productId, product.id), inArray(reviews.ratingId, ratingIds)));
         if (found.length !== ratingIds.length) throw new BadRequestException('Danh sách có review chưa lưu hoặc thuộc sản phẩm khác.');
-        const counts = new Map<number, number>();
-        for (const { star } of found) counts.set(star, (counts.get(star) ?? 0) + 1);
-        if ([...counts.values()].some(count => count > REVIEW_LIMIT_PER_STAR)) {
-          throw new BadRequestException(`Mỗi mức sao chỉ được có tối đa ${REVIEW_LIMIT_PER_STAR} review.`);
+        if (requestedTotal === undefined) {
+          const counts = new Map<number, number>();
+          for (const { star } of found) counts.set(star, (counts.get(star) ?? 0) + 1);
+          if ([...counts.values()].some(count => count > REVIEW_LIMIT_PER_STAR)) {
+            throw new BadRequestException(`Mỗi mức sao chỉ được có tối đa ${REVIEW_LIMIT_PER_STAR} review.`);
+          }
         }
       }
       const [analysis] = await tx.insert(analyses).values({ productId: product.id, ownerId: userId }).returning();
       return { status: 202, body: { id: analysis.id, status: 'queued' }, location: `/api/v1/analyses/${analysis.id}` };
     }));
     // jobId ensures idempotent replay does not enqueue a second job
-    await queue.add('analyse', { analysisId: created.body.id, ratingIds, productTitle, productInfo }, { jobId: created.body.id, attempts: 3, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: { age: 86400 } });
+    await queue.add('analyse', { analysisId: created.body.id, ratingIds, productTitle, productInfo, requestedTotal }, { jobId: created.body.id, attempts: 3, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: { age: 86400 } });
     return created;
   }
 }
@@ -152,6 +159,7 @@ export class ReviewsController {
   @Post('products/:itemId/analyses') @HttpCode(202)
   @ApiBody({ required: false, schema: { type: 'object', properties: {
     rating_ids: { type: 'array', minItems: 1, maxItems: ANALYSIS_REVIEW_LIMIT, items: { type: 'string' } },
+    requested_total: { type: 'integer', minimum: 1, maximum: ANALYSIS_REVIEW_LIMIT, description: 'Total requested by the user when supplying rating_ids' },
     product_title: { type: 'string', minLength: 1, maxLength: 500 },
     product_info: { type: 'object', required: ['shop_id', 'item_id'], properties: {
       shop_id: { type: 'string' }, item_id: { type: 'string' },
