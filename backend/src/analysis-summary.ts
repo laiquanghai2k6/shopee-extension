@@ -21,7 +21,9 @@ export function buildAnalysisSummary(result: AiResult) {
 
   return {
     scope: { collected: analyzed + skipped, analyzed, skippedEmpty, excluded: skipped - skippedEmpty,
-      perStarCap: REVIEW_LIMIT_PER_STAR, stars: result.star_counts },
+      requested: result.requested_total,
+      perStarCap: result.requested_total === undefined ? REVIEW_LIMIT_PER_STAR : undefined,
+      stars: result.star_counts },
     sentiment,
     aspects: (Object.keys(aspects) as (keyof typeof aspects)[]).map(key => {
       const { positive: pos = 0, neutral: neu = 0, negative: neg = 0 } = result.aspects?.[key]?.counts ?? {};

@@ -23,6 +23,7 @@ export type ProductInfo = z.infer<typeof productInfoSchema>;
 export type AnalysisJob = {
   analysisId: string;
   ratingIds?: string[];
+  requestedTotal?: number;
   productTitle?: string;
   productInfo?: ProductInfo;
 };

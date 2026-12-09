@@ -59,6 +59,38 @@ describe('chat about the analysis report', () => {
     expect(answerFromAnalysisReport(result, 'Tóm tắt báo cáo này giúp tôi')?.answer).toContain('5/7');
   });
 
+  it('answers the rating mismatch question from flagged examples and supports a count follow-up', () => {
+    const snapshot: AiResult = { ...result, review_warnings: {
+      warning_count: 4,
+      reason_counts: { duplicate_text: 2, generic_text: 0, rating_text_mismatch: 3 },
+      examples: [{ rating_id: '999', comment: 'Nội dung trùng lặp', reasons: ['duplicate_text'] }],
+      rating_mismatch_examples: [{ rating_id: '210', rating_star: 5, comment: 'Hàng bị vỡ khi nhận.' }],
+    } };
+    const question = 'Số sao và câu chữ không khớp là những cái nào';
+    const response = answerFromAnalysisReport(snapshot, question);
+    expect(response).toMatchObject({ mode: 'statistics', retrieval: 'none' });
+    expect(response?.answer).toContain('3/5');
+    expect(response?.answer).toContain('lưu 1/3 ví dụ');
+    expect(response?.answer).toContain('#210 · 5★ — “Hàng bị vỡ khi nhận.”');
+    expect(response?.answer).not.toContain('#999');
+    expect(answerFromAnalysisReport(snapshot, 'Bao nhiêu?', question)?.answer).not.toContain('#210');
+  });
+
+  it('uses legacy mismatch examples when available and reports when they were not stored', () => {
+    const snapshot: AiResult = { ...result, review_warnings: {
+      warning_count: 1,
+      reason_counts: { duplicate_text: 0, generic_text: 0, rating_text_mismatch: 1 },
+      examples: [{ rating_id: '42', comment: 'Hàng tốt, dùng ổn.', reasons: ['rating_text_mismatch'] }],
+    }, chat_corpus: {
+      product_title: null, reviews: [{ rating_id: '42', rating_star: 2, comment: 'Hàng tốt, dùng ổn.' }],
+    } };
+    const question = 'Review nào có nội dung không khớp với số sao?';
+    expect(answerFromAnalysisReport(snapshot, question)?.answer).toContain('#42 · 2★');
+    snapshot.review_warnings.examples = [];
+    expect(answerFromAnalysisReport(snapshot, question)?.answer).toContain('chưa có ví dụ cụ thể');
+    expect(answerFromAnalysisReport(result, question)?.answer).toContain('0/5');
+  });
+
   it('lets product and rating-specific questions continue to the existing chat', () => {
     expect(answerFromAnalysisReport(result, 'Giá hiện tại bao nhiêu?')).toBeNull();
     expect(answerFromAnalysisReport(result, 'Khách phàn nàn giao hàng chậm không?')).toBeNull();

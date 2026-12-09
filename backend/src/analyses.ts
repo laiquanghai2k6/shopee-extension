@@ -1,6 +1,6 @@
 import { Body, ConflictException, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post, Req, Res, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { Response } from 'express';
 import { db } from './db';
@@ -95,11 +95,18 @@ export type AiResult = {
   sentiment: 'positive' | 'negative' | 'neutral' | 'mixed' | 'unknown';
   total: number;
   skipped: number;
+  requested_total?: number;
   counts: z.infer<typeof sentimentCounts>;
   star_counts?: z.infer<typeof starCounts>;
   review_filter?: z.infer<typeof reviewFilter>;
   evidence: { rating_id: string; label: 'negative' | 'neutral' | 'positive'; comment: string }[];
-  review_warnings: { warning_count: number; reason_counts: { duplicate_text: number; generic_text: number; rating_text_mismatch: number }; examples: { rating_id: string; comment: string; reasons: ('duplicate_text' | 'generic_text' | 'rating_text_mismatch')[] }[]; groups?: z.infer<typeof duplicateGroup>[] };
+  review_warnings: {
+    warning_count: number;
+    reason_counts: { duplicate_text: number; generic_text: number; rating_text_mismatch: number };
+    examples: { rating_id: string; comment: string; reasons: ('duplicate_text' | 'generic_text' | 'rating_text_mismatch')[] }[];
+    rating_mismatch_examples?: z.infer<typeof chatReview>[];
+    groups?: z.infer<typeof duplicateGroup>[];
+  };
   aspects?: z.infer<typeof aspectsResult>;
   taste?: z.infer<typeof tasteResult>;
   review_risk?: z.infer<typeof reviewRisk>;
@@ -135,6 +142,7 @@ export class HttpAiClient implements AiClient {
         warning_count: z.number().int().nonnegative(),
         reason_counts: z.strictObject({ duplicate_text: z.number().int().nonnegative(), generic_text: z.number().int().nonnegative(), rating_text_mismatch: z.number().int().nonnegative() }),
         examples: z.array(z.strictObject({ rating_id: z.string(), comment: z.string(), reasons: z.array(z.enum(['duplicate_text', 'generic_text', 'rating_text_mismatch'])) })).max(5),
+        rating_mismatch_examples: z.array(chatReview).max(4).optional(),
         groups: z.array(duplicateGroup).max(5).optional(),
       }),
     }).refine(result => Object.values(result.counts).reduce<number>((sum, value) => sum + (value ?? 0), 0) === result.total,
@@ -144,21 +152,30 @@ export class HttpAiClient implements AiClient {
 
 @Controller('analyses') @ApiTags('analyses') @ApiBearerAuth() @UseGuards(JwtGuard)
 export class AnalysesController {
+  private checkOwner(row: { ownerId: string } | undefined, userId: string) {
+    if (!row) throw new NotFoundException('Analysis not found');
+    if (row.ownerId !== userId) throw new ForbiddenException('Not the owner of this analysis');
+  }
+
   private async ownedAnalysis(id: string, userId: string) {
     parse(z.uuid(), id);
     const [row] = await db.select().from(analyses).where(eq(analyses.id, id));
-    if (!row) throw new NotFoundException('Analysis not found');
-    if (row.ownerId !== userId) throw new ForbiddenException('Not the owner of this analysis');
+    this.checkOwner(row, userId);
     return row;
   }
 
   @Get(':id')
   @ApiResponse({ status: 200, description: 'Analysis status and result (owner only)' })
   async get(@Param('id') id: string, @Req() req: AuthRequest, @Res({ passthrough: true }) res: Response) {
-    const row = await this.ownedAnalysis(id, req.userId);
-    const { chat_corpus, product_info, ...summary } = row.result ?? {};
+    parse(z.uuid(), id);
+    const [row] = await db.select({
+      id: analyses.id, ownerId: analyses.ownerId, status: analyses.status,
+      result: sql<AiResult | null>`${analyses.result} - 'chat_corpus' - 'product_info'`,
+      chatAvailable: sql<boolean>`coalesce(jsonb_typeof(${analyses.result}->'chat_corpus') = 'object', false)`,
+    }).from(analyses).where(eq(analyses.id, id));
+    this.checkOwner(row, req.userId);
     const result = {
-      id: row.id, status: row.status, result: row.result ? summary : null, chat_available: Boolean(chat_corpus),
+      id: row.id, status: row.status, result: row.result, chat_available: row.chatAvailable,
       analysis: row.status === 'done' && row.result ? buildAnalysisSummary(row.result) : null,
     };
     const etag = `"${createHash('sha256').update(JSON.stringify(result)).digest('hex')}"`;

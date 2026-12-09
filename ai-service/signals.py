@@ -22,6 +22,7 @@ def review_warnings(reviews, predictions, risk_scores=None):
     normalized_by_id = {row["rating_id"]: normalized(row["comment"]) for row in reviews}
     frequencies = Counter(value for value in normalized_by_id.values() if len(value) >= 20)
     examples = []
+    rating_mismatch_examples = []
     reason_counts = Counter()
     warning_count = 0
     duplicates = defaultdict(list)
@@ -39,6 +40,11 @@ def review_warnings(reviews, predictions, risk_scores=None):
         if confidence >= .8 and ((stars in (1, 2) and label == "positive") or
                                    (stars in (4, 5) and label == "negative")):
             reasons.append("rating_text_mismatch")
+            if len(rating_mismatch_examples) < 4:
+                rating_mismatch_examples.append({
+                    "rating_id": review_id, "rating_star": stars,
+                    "comment": row["comment"][:240],
+                })
         if reasons:
             warning_count += 1
             reason_counts.update(reasons)
@@ -55,4 +61,4 @@ def review_warnings(reviews, predictions, risk_scores=None):
     return {"warning_count": warning_count, "groups": groups[:5],
             "reason_counts": {reason: reason_counts[reason] for reason in
                               ("duplicate_text", "generic_text", "rating_text_mismatch")},
-            "examples": examples}
+            "examples": examples, "rating_mismatch_examples": rating_mismatch_examples}

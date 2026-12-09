@@ -6,7 +6,20 @@ import type { AuthRequest } from '../src/auth';
 
 const dependencies = vi.hoisted(() => ({ loadRows: vi.fn(), enforceRate: vi.fn() }));
 vi.mock('../src/db', () => ({
-  db: { select: () => ({ from: () => ({ where: dependencies.loadRows }) }) },
+  db: {
+    select: (fields?: { chatAvailable?: unknown }) => ({
+      from: () => ({
+        where: async (...args: unknown[]) => {
+          const rows = await dependencies.loadRows(...args);
+          if (!fields?.chatAvailable) return rows;
+          return rows.map(({ result, ...row }: { result?: Record<string, unknown> }) => {
+            const { chat_corpus, product_info, ...summary } = result ?? {};
+            return { ...row, result: result ? summary : null, chatAvailable: Boolean(chat_corpus) };
+          });
+        },
+      }),
+    }),
+  },
 }));
 vi.mock('../src/platform', () => ({ enforceRate: dependencies.enforceRate }));
 

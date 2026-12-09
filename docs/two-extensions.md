@@ -22,7 +22,7 @@ Ghi từng ID vào `.env` ở thư mục gốc rồi chạy `docker compose up -
 
 | Tiện ích | Nút trên trang sản phẩm | Đích dữ liệu | Đăng nhập |
 | --- | --- | --- | --- |
-| Phân tích | Phân tích sản phẩm | Tối đa 1.000 review Shopee mỗi mức sao → PostgreSQL → BullMQ → worker AI. Popup hiển thị số review có chữ, phân bố sao và kết quả. | Có |
+| Phân tích | Phân tích sản phẩm | Chọn tổng số review Shopee, chia chỉ tiêu cho 5 mức sao rồi bù từ các mức còn review → PostgreSQL → BullMQ → worker AI. Popup hiển thị số yêu cầu, số thu thập, phân bố sao và kết quả. | Có |
 | Thu thập | Thu thập review (chọn số sao) | Tối đa 1.000 review mỗi mức sao → chia file JSON trong `received/` | Không |
 
 Hai tiện ích dùng chung mã XHR lấy review, nhưng có kênh thông điệp riêng để không cùng tải một yêu cầu khi cài cả hai. File thu thập giữ dạng review Shopee gốc; `python ai-service/scripts/prepare_shopee.py` đọc các file JSON trong `received/` và loại trùng theo ID review.

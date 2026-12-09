@@ -1,4 +1,5 @@
-import { REVIEW_LIMIT_PER_STAR, type PageRequest, type PageResult, type ExtensionMessage, type StarFilter, type ProductCapture, type ProductInfo } from './messages';
+import { ANALYSIS_REVIEW_LIMIT, type PageRequest, type PageResult, type ExtensionMessage, type StarFilter, type ProductCapture, type ProductInfo } from './messages';
+import { validRatingId } from './normalize';
 import { sendExtensionMessage } from './runtime';
 
 const products = new Map<string, ProductInfo>();
@@ -41,6 +42,7 @@ type AnalysisControls = {
   ids: ProductIds;
   panel: HTMLDivElement;
   analyse: HTMLButtonElement;
+  total: HTMLInputElement;
   open: HTMLButtonElement;
   status: HTMLDivElement;
   readyId?: string;
@@ -94,6 +96,7 @@ async function runAnalysis(view: AnalysisControls, action: () => Promise<void>, 
   showResult(view);
   view.status.textContent = '';
   view.analyse.disabled = true;
+  view.total.disabled = true;
   view.analyse.style.cursor = 'wait';
   view.analyse.setAttribute('aria-busy', 'true');
   view.analyse.textContent = label;
@@ -103,6 +106,7 @@ async function runAnalysis(view: AnalysisControls, action: () => Promise<void>, 
     if (isCurrent(view)) view.status.textContent = error instanceof Error ? error.message : 'Không tải được kết quả.';
   } finally {
     view.analyse.disabled = false;
+    view.total.disabled = false;
     view.analyse.style.cursor = 'pointer';
     view.analyse.removeAttribute('aria-busy');
     view.analyse.textContent = 'Phân tích sản phẩm';
@@ -131,30 +135,54 @@ async function restoreAnalysis(view: AnalysisControls) {
   }
 }
 
-async function analyseProduct(view: AnalysisControls) {
+async function analyseProduct(view: AnalysisControls, requestedTotal: number) {
   const { ids, analyse } = view;
   const session = await sendExtensionMessage<{ ok: boolean; error?: string }>({ type: 'ENSURE_SESSION' } satisfies ExtensionMessage);
   if (!session?.ok) throw Error(session?.error ?? 'Không kết nối được API.');
   if (!isCurrent(view)) return;
   const ratingIds = new Set<string>();
   const productTitle = getProductTitle();
-  for (const star of analysisStars) {
-    analyse.textContent = `Đang lấy review ${star}★ · đã lưu ${ratingIds.size}`;
-    const ratings = await fetchStar(ids, star);
-    if (!isCurrent(view)) return;
-    if (!ratings.length) continue;
-    analyse.textContent = `Đang lưu ${ratings.length} review ${star}★`;
-    const stored = await sendExtensionMessage<{ ok: boolean; ratingIds?: string[]; error?: string }>(
-      { type: 'SEND_REVIEWS', ...ids, star, ratings } satisfies ExtensionMessage,
-    );
-    if (!isCurrent(view)) return;
-    if (!stored?.ok || !stored.ratingIds) throw Error(stored?.error ?? 'Không lưu được nhóm review.');
-    for (const id of stored.ratingIds) ratingIds.add(id);
+  let available = analysisStars.map(star => ({ star, offset: 0, collected: 0 }));
+  while (ratingIds.size < requestedTotal && available.length) {
+    const missing = requestedTotal - ratingIds.size;
+    const quota = Math.floor(missing / available.length);
+    const remainder = missing % available.length;
+    const next: typeof available = [];
+    available.sort((a, b) => a.collected - b.collected || b.star - a.star);
+    for (const [index, group] of available.entries()) {
+      const { star, offset } = group;
+      const max = quota + Number(index < remainder);
+      if (max === 0) {
+        next.push(group);
+        continue;
+      }
+      analyse.textContent = `Đang lấy review ${star}★ · ${ratingIds.size}/${requestedTotal}`;
+      const { ratings, nextOffset } = await fetchStar(ids, star, max, offset);
+      if (!isCurrent(view)) return;
+      const uniqueRatings = ratings.filter(rating => {
+        const id = validRatingId(rating);
+        return id && !ratingIds.has(id);
+      });
+      const before = ratingIds.size;
+      if (uniqueRatings.length) {
+        analyse.textContent = `Đang lưu ${uniqueRatings.length} review ${star}★`;
+        const stored = await sendExtensionMessage<{ ok: boolean; ratingIds?: string[]; error?: string }>(
+          { type: 'SEND_REVIEWS', ...ids, star, ratings: uniqueRatings } satisfies ExtensionMessage,
+        );
+        if (!isCurrent(view)) return;
+        if (!stored?.ok || !stored.ratingIds) throw Error(stored?.error ?? 'Không lưu được nhóm review.');
+        for (const id of stored.ratingIds) ratingIds.add(id);
+      }
+      if (nextOffset !== undefined && nextOffset > offset) {
+        next.push({ star, offset: nextOffset, collected: group.collected + ratingIds.size - before });
+      }
+    }
+    available = next;
   }
   if (!ratingIds.size) throw Error('Sản phẩm không có review hợp lệ để phân tích.');
   analyse.textContent = 'Đang gửi yêu cầu phân tích…';
   const analysis = await sendExtensionMessage<{ ok: boolean; data?: { id: string }; error?: string }>(
-    { type: 'ANALYSE', itemid: ids.itemid, ratingIds: [...ratingIds], productTitle,
+    { type: 'ANALYSE', itemid: ids.itemid, ratingIds: [...ratingIds], requestedTotal, productTitle,
       productInfo: products.get(`${ids.shopid}:${ids.itemid}`), requestId: crypto.randomUUID() } satisfies ExtensionMessage,
   );
   if (!analysis?.ok || !analysis.data?.id) throw Error(analysis?.error ?? 'Không tạo được lượt phân tích.');
@@ -181,7 +209,8 @@ function ensureButtons() {
   const open = document.createElement('button');
   open.id = 'sra-open-popup';
   open.type = 'button';
-  open.textContent = 'Mở tiện ích';
+  open.textContent = 'Đã phân tích xong';
+  open.title = 'Mở báo cáo phân tích';
   for (const button of [analyse, open]) {
     Object.assign(button.style, { padding: '11px 16px', border: '1px solid #d94123', borderRadius: '10px',
       boxShadow: '0 4px 16px rgba(137,52,26,.20)', cursor: 'pointer', fontWeight: '700', fontSize: '13px' });
@@ -192,15 +221,36 @@ function ensureButtons() {
   status.setAttribute('role', 'status');
   Object.assign(status.style, { color: '#a32f19', background: '#fff', textAlign: 'right' });
 
-  const view: AnalysisControls = { ids, panel, analyse, open, status };
+  const label = document.createElement('label');
+  label.textContent = 'Tổng số review';
+  Object.assign(label.style, { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px',
+    background: '#fff', color: '#28251f', border: '1px solid #dedbd7', borderRadius: '10px' });
+  const total = document.createElement('input');
+  total.type = 'number';
+  total.min = '1';
+  total.max = String(ANALYSIS_REVIEW_LIMIT);
+  total.step = '1';
+  total.required = true;
+  total.value = '500';
+  Object.assign(total.style, { width: '76px', padding: '4px 6px', color: '#28251f',
+    background: '#fff', border: '1px solid #dedbd7', borderRadius: '5px' });
+  label.append(total);
+
+  const view: AnalysisControls = { ids, panel, analyse, total, open, status };
   controls = view;
   showResult(view);
-  panel.append(status, open, analyse);
+  panel.append(status, open, label, analyse);
   document.body.appendChild(panel);
-  analyse.onclick = () => { void runAnalysis(view, () => analyseProduct(view), 'Đang kết nối…'); };
+  analyse.onclick = () => {
+    if (!total.reportValidity()) return;
+    const requestedTotal = total.valueAsNumber;
+    void runAnalysis(view, () => analyseProduct(view, requestedTotal), 'Đang kết nối…');
+  };
   open.onclick = async () => {
     if (!view.readyId || open.disabled || !isCurrent(view)) return;
     open.disabled = true;
+    const label = open.textContent;
+    open.textContent = 'Đang mở tiện ích…';
     view.status.textContent = '';
     try {
       const response = await sendExtensionMessage<{ ok: boolean; error?: string }>(
@@ -211,13 +261,15 @@ function ensureButtons() {
       if (isCurrent(view)) view.status.textContent = error instanceof Error ? error.message : 'Không mở được tiện ích.';
     } finally {
       open.disabled = false;
+      open.textContent = label;
     }
   };
   void restoreAnalysis(view);
 }
 
-function fetchStar(ids: NonNullable<ReturnType<typeof getIds>>, star: StarFilter) {
-  return new Promise<Extract<PageResult, {ok: true}>['ratings']>((resolve, reject) => {
+function fetchStar(ids: ProductIds, star: StarFilter, max: number, offset: number) {
+  const requestId = crypto.randomUUID();
+  return new Promise<Extract<PageResult, {ok: true}>>((resolve, reject) => {
     const timeout = setTimeout(() => {
       window.removeEventListener('message', onResult);
       reject(Error(`Hết thời gian lấy review ${star}★. Hãy thử lại.`));
@@ -225,14 +277,14 @@ function fetchStar(ids: NonNullable<ReturnType<typeof getIds>>, star: StarFilter
     function onResult(event: MessageEvent<PageResult>) {
       const data = event.data;
       if (event.source !== window || event.origin !== location.origin || data?.type !== 'SRA_RESULT'
-        || data.channel !== 'analyser' || data.shopid !== ids.shopid || data.itemid !== ids.itemid || data.star !== star) return;
+        || data.channel !== 'analyser' || data.shopid !== ids.shopid || data.itemid !== ids.itemid || data.star !== star || data.requestId !== requestId) return;
       clearTimeout(timeout);
       window.removeEventListener('message', onResult);
-      if (data.ok) resolve(data.ratings);
+      if (data.ok) resolve(data);
       else reject(Error(`Lỗi lấy review ${star}★. ${data.error}`));
     }
     window.addEventListener('message', onResult);
-    window.postMessage({ type: 'SRA_FETCH', channel: 'analyser', ...ids, max: REVIEW_LIMIT_PER_STAR, star } satisfies PageRequest, location.origin);
+    window.postMessage({ type: 'SRA_FETCH', channel: 'analyser', ...ids, max, offset, star, requestId } satisfies PageRequest, location.origin);
   });
 }
 function startAnalysisButton() {
