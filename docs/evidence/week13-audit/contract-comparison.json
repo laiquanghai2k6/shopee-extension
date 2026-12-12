@@ -1,0 +1,221 @@
+{
+  "scope": "Structural comparison only; not full semantic schema equivalence",
+  "static_operations": 10,
+  "runtime_operations": 10,
+  "paths_methods_match": true,
+  "success_codes_match": true,
+  "operations": [
+    {
+      "operation": "GET /api/v1/analyses/{id}",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "200"
+      ],
+      "runtime_success": [
+        "200"
+      ],
+      "static_responses": [
+        "200",
+        "304",
+        "401",
+        "403",
+        "404",
+        "422"
+      ],
+      "runtime_responses": [
+        "200"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "GET /api/v1/products/{itemId}/reviews",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "200"
+      ],
+      "runtime_success": [
+        "200"
+      ],
+      "static_responses": [
+        "200",
+        "304",
+        "400",
+        "401",
+        "404",
+        "422"
+      ],
+      "runtime_responses": [
+        "200"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "GET /livez",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "200"
+      ],
+      "runtime_success": [
+        "200"
+      ],
+      "static_responses": [
+        "200"
+      ],
+      "runtime_responses": [
+        "200"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "GET /metrics",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "200"
+      ],
+      "runtime_success": [
+        "200"
+      ],
+      "static_responses": [
+        "200"
+      ],
+      "runtime_responses": [
+        "200"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "GET /readyz",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "200"
+      ],
+      "runtime_success": [
+        "200"
+      ],
+      "static_responses": [
+        "200",
+        "503"
+      ],
+      "runtime_responses": [
+        "200"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "POST /api/v1/auth/google",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "200"
+      ],
+      "runtime_success": [
+        "200"
+      ],
+      "static_responses": [
+        "200",
+        "401",
+        "409",
+        "422",
+        "429",
+        "503"
+      ],
+      "runtime_responses": [
+        "200"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "POST /api/v1/auth/login",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "200"
+      ],
+      "runtime_success": [
+        "200"
+      ],
+      "static_responses": [
+        "200",
+        "401",
+        "422",
+        "429"
+      ],
+      "runtime_responses": [
+        "200"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "POST /api/v1/auth/register",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "201"
+      ],
+      "runtime_success": [
+        "201"
+      ],
+      "static_responses": [
+        "201",
+        "409",
+        "422",
+        "429"
+      ],
+      "runtime_responses": [
+        "201"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "POST /api/v1/products/{itemId}/analyses",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "202"
+      ],
+      "runtime_success": [
+        "202"
+      ],
+      "static_responses": [
+        "202",
+        "400",
+        "401",
+        "404",
+        "409",
+        "422"
+      ],
+      "runtime_responses": [
+        "202"
+      ],
+      "runtime_success_has_content_schema": false
+    },
+    {
+      "operation": "POST /api/v1/reviews/ingest",
+      "static_exists": true,
+      "runtime_exists": true,
+      "static_success": [
+        "202"
+      ],
+      "runtime_success": [
+        "202"
+      ],
+      "static_responses": [
+        "202",
+        "400",
+        "401",
+        "409",
+        "422",
+        "429"
+      ],
+      "runtime_responses": [
+        "202"
+      ],
+      "runtime_success_has_content_schema": false
+    }
+  ]
+}
