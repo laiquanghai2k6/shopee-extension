@@ -1,0 +1,92 @@
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+import { Rate } from 'k6/metrics';
+import exec from 'k6/execution';
+
+const errorRate = new Rate('errors');
+const BASE_URL = 'http://localhost:8000/api/v1';
+
+const TOKENS = [
+  { "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoiYWNjb3VudCIsImlhdCI6MTc5NzA3NTk1MCwiZXhwIjoxNzk3MDc5NTUwLCJpc3MiOiJzaG9wZWUtcmV2aWV3cy1hcGkiLCJzdWIiOiI4MWJjOTk3Zi04ZGY0LTQ1MTItODg2ZS00YzQ5ZTlkYmE3MmIifQ.M5mI2y2bCb2xIUhCxiLCXg4m92eQnkNs0wWr8AyOkQA", "shopId": "10001", "itemId": "20001" },
+  { "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoiYWNjb3VudCIsImlhdCI6MTc5NzA3NTk2NCwiZXhwIjoxNzk3MDc5NTY0LCJpc3MiOiJzaG9wZWUtcmV2aWV3cy1hcGkiLCJzdWIiOiJmNjljYWYzNy1jMjI4LTRmNzItOTViNi1hZTFlOTg0NzRiMjAifQ.jsDt9yGG-FKFFGbZMX_Xd_PTqPW9O5EEgpCe7QkMk7A", "shopId": "10002", "itemId": "20002" },
+  { "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoiYWNjb3VudCIsImlhdCI6MTc5NzA3NTk3OCwiZXhwIjoxNzk3MDc5NTc4LCJpc3MiOiJzaG9wZWUtcmV2aWV3cy1hcGkiLCJzdWIiOiI0YTY4MzAyZi03ZjgzLTRmM2EtOTc5NS1iZDdjNDAzOTY2NGYifQ.2qo91fjd1ccdOIGaTFJFBSb3T58GVfwOI9ilPzwfr10", "shopId": "10003", "itemId": "20003" },
+  { "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoiYWNjb3VudCIsImlhdCI6MTc5NzA3NTk5MiwiZXhwIjoxNzk3MDc5NTkyLCJpc3MiOiJzaG9wZWUtcmV2aWV3cy1hcGkiLCJzdWIiOiJiOGY1ZDQ4MC0wODhmLTRlMDAtOWU0NS1hZjg1NTQ0NDI0NzgifQ.9rVUctCCeY9R2XI5sMnKkHmAFlxAxOT8d2UonF8E2Bw", "shopId": "10004", "itemId": "20004" },
+  { "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoiYWNjb3VudCIsImlhdCI6MTc5NzA3NjAwNiwiZXhwIjoxNzk3MDc5NjA2LCJpc3MiOiJzaG9wZWUtcmV2aWV3cy1hcGkiLCJzdWIiOiJhNGQ0NjE2NC1iNTI1LTQ0MmItODM3Zi02MzNmMDEyYmMyYjMifQ.yTUIJgqfNh38S71RAAYd-LVnfWFr9pzqNhx83vPPMNk", "shopId": "10005", "itemId": "20005" }
+];
+
+export const options = {
+  stages: [
+    { duration: '2m', target: 5 },
+    { duration: '56m', target: 5 },
+    { duration: '2m', target: 0 },
+  ],
+  thresholds: {
+    'http_req_duration{type:business}': ['p(95)<200', 'p(99)<500'],
+    'errors{type:business}': ['rate<0.05'],
+  },
+};
+
+export function setup() {
+  console.log(`✅ ${TOKENS.length} tokens available for 1-hour soak test`);
+  
+  if (TOKENS.length < 5) {
+    console.log(`❌ ERROR: Need at least 5 tokens, only have ${TOKENS.length}`);
+    exec.test.abort('Insufficient tokens');
+  }
+  
+  return { tokens: TOKENS };
+}
+
+export default function (data) {
+  const userIndex = (__VU - 1) % data.tokens.length;
+  const user = data.tokens[userIndex];
+  
+  const headers = {
+    'Authorization': `Bearer ${user.token}`,
+    'Content-Type': 'application/json',
+  };
+
+  const shopId = user.shopId;
+  const itemId = user.itemId;
+  
+  const reviewData = {
+    reviews: [
+      {
+        shop_id: shopId,
+        item_id: itemId,
+        rating_id: `${Date.now()}${__VU}${__ITER}001`,
+        rating_star: 5,
+        comment: 'Soak test review 1',
+        author_username: 'soak_tester',
+        ctime: Math.floor(Date.now() / 1000),
+        has_media: false,
+        like_count: 0,
+        variation: 'Standard',
+      },
+      {
+        shop_id: shopId,
+        item_id: itemId,
+        rating_id: `${Date.now()}${__VU}${__ITER}002`,
+        rating_star: 4,
+        comment: 'Soak test review 2',
+        author_username: 'soak_tester',
+        ctime: Math.floor(Date.now() / 1000),
+        has_media: false,
+        like_count: 0,
+        variation: 'Premium',
+      },
+    ],
+  };
+
+  let res = http.post(`${BASE_URL}/reviews/ingest`, JSON.stringify(reviewData), {
+    headers: { ...headers, 'Idempotency-Key': `soak-${__VU}-${Date.now()}-${__ITER}` },
+    tags: { type: 'business' },
+  });
+  
+  const ingestOk = check(res, {
+    'ingest status 200': (r) => r.status === 200,
+  }, { type: 'business' });
+  errorRate.add(!ingestOk, { type: 'business' });
+
+  sleep(2);
+}

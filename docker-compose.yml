@@ -1,8 +1,8 @@
 services:
   postgres:
     image: postgres:17-alpine
-    ports:
-    - "127.0.0.1:5432:5432"
+    # Port 5432 không expose ra host vì PostgreSQL local đang dùng
+    # Backend vẫn kết nối được qua Docker network
     environment:
       POSTGRES_DB: reviews
       POSTGRES_USER: app
