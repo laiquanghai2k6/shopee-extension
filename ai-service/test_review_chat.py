@@ -55,7 +55,7 @@ class ReviewChatTest(unittest.TestCase):
             answer = self.chat.answer("Hàng này có ngon không?", corpus, counts)
         self.assertEqual(answer["mode"], "statistics")
         self.assertIn("1000 review khen ngon", answer["answer"])
-        self.assertIn("1 chê", answer["answer"])
+        self.assertIn("1 review chê", answer["answer"])
         self.assertEqual(len(answer["evidence"]), 2)
         generate.assert_not_called()
 

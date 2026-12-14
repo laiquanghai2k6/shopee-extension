@@ -24,3 +24,5 @@ ai-service/models/
 *.pth
 *.ckpt
 tests/performance/results/*.json
+
+.coverage
