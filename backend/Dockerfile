@@ -1,7 +1,7 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm install --no-audit --no-fund --loglevel=info --fetch-retries=1 --fetch-timeout=30000
+RUN npm ci --no-audit --no-fund --foreground-scripts --fetch-retries=5 --fetch-timeout=120000
 COPY tsconfig.json drizzle.config.ts ./
 COPY drizzle ./drizzle
 COPY src ./src

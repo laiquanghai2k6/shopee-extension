@@ -14,6 +14,8 @@ export const productInfoSchema = z.strictObject({
   price_vnd: price.optional(),
   max_price_vnd: price.optional(),
   rating: z.number().min(0).max(5).optional(),
+  rating_count: z.number().int().nonnegative().optional(),
+  star_counts: z.record(z.enum(['1', '2', '3', '4', '5']), z.number().int().nonnegative()).optional(),
   sold: z.string().trim().min(1).max(80).optional(),
   stock: z.number().int().nonnegative().optional(),
 }).refine(info => info.max_price_vnd === undefined ||

@@ -62,6 +62,7 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
     exclusions = dict.fromkeys(REASONS, 0)
     excluded_examples = []
     star_counts = {str(star): 0 for star in range(1, 6)}
+    sentiment_by_star = {str(star): dict.fromkeys(REPORT_LABELS, 0) for star in range(1, 6)}
     for row in reviews:
         if not isinstance(row, dict) or not isinstance(row.get("rating_id"), str) or not isinstance(row.get("comment"), str):
             raise ValueError("each review needs rating_id and comment strings")
@@ -91,6 +92,7 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
         if insufficient_feedback(row["comment"]):
             predictions[row["rating_id"]] = ("insufficient", 1.0)
             counts["insufficient"] += 1
+            sentiment_by_star[star]["insufficient"] += 1
     substantive = [row for row in valid if row["rating_id"] not in predictions]
     with inference_lock, torch.inference_mode():
         for offset in range(0, len(substantive), 8):
@@ -103,6 +105,7 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
                 label = LABELS[index]
                 counts[label] += 1
                 predictions[row["rating_id"]] = (label, float(scores[index]))
+                sentiment_by_star[str(row["rating_star"])][label] += 1
                 examples.append({"rating_id": row["rating_id"], "label": label,
                                  "comment": row["comment"][:240], "confidence": float(scores[index])})
     total = len(valid)
@@ -123,7 +126,7 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
     for item in evidence:
         del item["confidence"]
     result = {"sentiment": sentiment, "total": total, "skipped": len(reviews) - total,
-              "counts": counts, "star_counts": star_counts, "evidence": evidence,
+              "counts": counts, "star_counts": star_counts, "sentiment_by_star": sentiment_by_star, "evidence": evidence,
               "review_filter": {"empty_count": len(reviews) - len(with_text),
                                 "reason_counts": exclusions, "examples": excluded_examples}}
     aspect_predictions = []
@@ -131,6 +134,12 @@ def analyse(reviews, tokenizer, model, max_length, aspect_model=None, risk_model
         with inference_lock:
             aspect_predictions = aspect_model.predict([row["comment"] for row in valid])
         result["aspects"] = summarize_aspects(valid, aspect_predictions)
+        result["aspects_by_star"] = {
+            str(star): summarize_aspects(
+                [row for row in valid if row["rating_star"] == star],
+                [prediction for row, prediction in zip(valid, aspect_predictions, strict=True) if row["rating_star"] == star],
+            ) for star in range(1, 6)
+        }
     risk_scores = {}
     if risk_model is not None:
         result["review_risk"] = risk_model.summarize(valid, risk_scores)
@@ -238,6 +247,19 @@ async def analyse_endpoint(request: Request):
         raise HTTPException(400, str(error)) from error
     await run_in_threadpool(state.chat.prepare, result["chat_corpus"])
     return result
+
+
+@app.post("/embed")
+async def embed_endpoint(request: Request):
+    data = await request_data(request, 32_000)
+    text = data.get("text")
+    encoder = getattr(request.app.state.chat, "encoder", None)
+    if not isinstance(text, str) or not text.strip() or len(text) > 4_000:
+        raise HTTPException(400, "text must be a nonempty string of at most 4000 characters")
+    if encoder is None:
+        raise HTTPException(503, "Embedding model is unavailable")
+    vectors = await run_in_threadpool(encoder.encode, [text])
+    return {"embedding": vectors[0].tolist()}
 
 
 @app.post("/chat")

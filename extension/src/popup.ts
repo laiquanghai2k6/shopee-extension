@@ -40,7 +40,7 @@ const chatQuestion = $('chat-question') as HTMLInputElement;
 const chatSubmit = $('chat-submit') as HTMLButtonElement;
 let chatAnalysisId: string | undefined;
 let authMode: 'LOGIN' | 'REGISTER' = 'LOGIN';
-type Selection = { id?: string; historyKey?: string; jwt?: string; job?: Analysis; loading?: boolean; historyVersion?: number };
+type Selection = { id?: string; itemId?: string; historyKey?: string; jwt?: string; job?: Analysis; loading?: boolean; historyVersion?: number };
 let selection: Selection = {};
 let refreshVersion = 0;
 
@@ -118,7 +118,8 @@ function renderTurn({ question, response }: ChatTurn) {
     for (const review of evidence) {
       const item = document.createElement('li');
       const rating = review.rating_star ? ` · ${review.rating_star}★` : '';
-      item.textContent = `#${review.rating_id}${rating}`;
+      const comment = review.comment ? `: “${review.comment}”` : '';
+      item.textContent = `#${review.rating_id}${rating}${comment}`;
       list.append(item);
     }
     sources.append(heading, list);
@@ -204,11 +205,11 @@ async function loadAnalysis(current: Selection) {
   }
 }
 
-const popupStateKeys = ['jwt', 'email', 'sentCount', 'lastItemId', 'analysisId', 'authMode', 'cachedAnalysis'];
+const popupStateKeys = ['jwt', 'email', 'sentCount', 'lastItemId', 'analysisId', 'authMode', 'cachedAnalysis', 'analysisByItem', 'popupContext'];
 async function refresh() {
   const version = ++refreshVersion;
   try {
-    const { jwt, email, sentCount, lastItemId, analysisId, authMode: mode, cachedAnalysis } =
+    const { jwt, email, sentCount, lastItemId, analysisId, authMode: mode, cachedAnalysis, analysisByItem, popupContext } =
       await chrome.storage.local.get(popupStateKeys);
     if (version !== refreshVersion) return;
     const showAuth = mode !== 'account' || !jwt || !tokenValid(jwt);
@@ -220,26 +221,38 @@ async function refresh() {
       setChat();
       return;
     }
+    const context = popupContext as { itemId?: string; analysisId?: string; expiresAt?: number } | null;
+    const useContext = Boolean(context?.itemId && context.analysisId && (context.expiresAt ?? 0) > Date.now());
+    const selectedItemId = useContext ? context!.itemId : lastItemId;
+    const selectedAnalysisId = useContext ? context!.analysisId : analysisId;
+    const productAnalyses = (analysisByItem as Record<string, { sentCount?: number }> | undefined) ?? {};
+    const selectedSentCount = productAnalyses[selectedItemId ?? '']?.sentCount ?? sentCount;
     $('account-email').textContent = email ?? 'Tài khoản đã đăng nhập';
-    $('sent-count').textContent = String(sentCount ?? 0);
-    $('product').textContent = lastItemId
-      ? `Sản phẩm #${lastItemId} · ${sentCount ?? 0} review đã gửi để phân tích`
+    $('sent-count').textContent = String(selectedSentCount ?? 0);
+    $('product').textContent = selectedItemId
+      ? `Sản phẩm #${selectedItemId} · ${selectedSentCount ?? 0} review đã gửi để phân tích`
       : 'Mở trang sản phẩm rồi bấm “Phân tích sản phẩm”.';
-    analyseButton.hidden = !lastItemId || !sentCount;
-    $('result').hidden = !analysisId;
-    const historyKey = email && lastItemId ? chatHistoryKey(email, lastItemId) : undefined;
-    if (selection.id !== analysisId || selection.jwt !== jwt || selection.historyKey !== historyKey) {
-      selection = { id: analysisId, jwt, historyKey };
+    analyseButton.hidden = !selectedItemId || !selectedSentCount;
+    $('result').hidden = !selectedAnalysisId;
+    const historyKey = email && selectedItemId ? chatHistoryKey(email, selectedItemId) : undefined;
+    if (selection.id !== selectedAnalysisId || selection.itemId !== selectedItemId || selection.jwt !== jwt || selection.historyKey !== historyKey) {
+      selection = { id: selectedAnalysisId, itemId: selectedItemId, jwt, historyKey };
       setChat();
       showError();
-      if (analysisId) renderResult({});
+      if (selectedAnalysisId) renderResult({});
     }
-    if (analysisId && cachedAnalysis?.email === email && cachedAnalysis?.data?.id === analysisId &&
+    if (selectedAnalysisId && cachedAnalysis?.email === email && cachedAnalysis?.data?.id === selectedAnalysisId &&
         cachedAnalysis.data.status === 'done' && selection.job?.status !== 'done') {
-      selection.job = cachedAnalysis.data;
-      renderResult(cachedAnalysis.data);
-      setChat(cachedAnalysis.data);
-      showError();
+      const current = selection;
+      const job: Analysis = cachedAnalysis.data;
+      current.job = job;
+      // Let Chrome paint the popup before building the report and chat history.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (current !== selection) return;
+        renderResult(job);
+        setChat(job);
+        showError();
+      }));
     }
     void loadAnalysis(selection);
   } catch (error) {
@@ -291,13 +304,13 @@ $('logout').addEventListener('click', async () => {
   await refresh();
 });
 analyseButton.addEventListener('click', async () => {
-  const { lastItemId } = await chrome.storage.local.get('lastItemId');
-  if (!lastItemId) return;
+  const itemId = selection.itemId;
+  if (!itemId) return;
   analyseButton.disabled = true;
   analyseButton.textContent = 'Đang tạo phân tích...';
   showError();
   try {
-    const response = await send({ type: 'ANALYSE', itemid: lastItemId });
+    const response = await send({ type: 'ANALYSE', itemid: itemId });
     if (!response.ok) throw new Error(response.error ?? 'Không thể tạo phân tích.');
     await refresh();
   } catch (error) {
@@ -313,4 +326,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (selection.historyKey && selection.historyKey in changes) void restoreHistory(selection);
 });
 setInterval(() => { void loadAnalysis(selection); }, 3000);
+window.addEventListener('pagehide', () => {
+  void chrome.storage.local.get('popupContext').then(({ popupContext }) => {
+    if ((popupContext as { analysisId?: string } | null)?.analysisId === chatAnalysisId) {
+      return chrome.storage.local.set({ popupContext: null });
+    }
+  }).catch(() => {});
+});
 void refresh();

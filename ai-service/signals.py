@@ -22,6 +22,7 @@ def review_warnings(reviews, predictions, risk_scores=None):
     normalized_by_id = {row["rating_id"]: normalized(row["comment"]) for row in reviews}
     frequencies = Counter(value for value in normalized_by_id.values() if len(value) >= 20)
     examples = []
+    generic_examples = []
     rating_mismatch_examples = []
     reason_counts = Counter()
     warning_count = 0
@@ -35,6 +36,9 @@ def review_warnings(reviews, predictions, risk_scores=None):
             duplicates[content].append(row)
         if content in {"ok", "tốt", "đẹp", "good", "tuyệt", "hàng tốt", "rất tốt"}:
             reasons.append("generic_text")
+            if len(generic_examples) < 5:
+                generic_examples.append({"rating_id": review_id, "rating_star": row.get("rating_star"),
+                                        "comment": row["comment"][:240]})
         label, confidence = predictions[review_id]
         stars = row.get("rating_star")
         if confidence >= .8 and ((stars in (1, 2) and label == "positive") or
@@ -61,4 +65,5 @@ def review_warnings(reviews, predictions, risk_scores=None):
     return {"warning_count": warning_count, "groups": groups[:5],
             "reason_counts": {reason: reason_counts[reason] for reason in
                               ("duplicate_text", "generic_text", "rating_text_mismatch")},
-            "examples": examples, "rating_mismatch_examples": rating_mismatch_examples}
+            "examples": examples, "generic_examples": generic_examples,
+            "rating_mismatch_examples": rating_mismatch_examples}
