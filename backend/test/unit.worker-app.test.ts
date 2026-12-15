@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServiceUnavailableException } from '@nestjs/common';
 
 const state = vi.hoisted(() => ({
@@ -6,7 +6,15 @@ const state = vi.hoisted(() => ({
   dbUpdateCalls: [] as Array<Record<string, unknown>>,
   dbExecuteOk: true,
   redisPingOk: true,
-  aiResult: { sentiment: 'positive', total: 2, skipped: 0, counts: { negative: 0, neutral: 0, positive: 2, insufficient: 0 }, evidence: [] } as Record<string, unknown>,
+  aiResult: {
+    sentiment: 'positive', total: 2, skipped: 0,
+    counts: { negative: 0, neutral: 0, positive: 2, insufficient: 0 }, evidence: [],
+    review_warnings: {
+      warning_count: 0,
+      reason_counts: { duplicate_text: 0, generic_text: 0, rating_text_mismatch: 0 },
+      examples: [],
+    },
+  } as Record<string, unknown>,
   aiShouldFail: false,
   processor: null as ((job: any) => Promise<void>) | null,
   failedHandler: null as ((job: any, err: Error) => void) | null,
@@ -48,6 +56,9 @@ vi.mock('../src/db', () => {
           state.dbUpdateCalls.push(vals);
           return { where: vi.fn().mockResolvedValue(undefined) };
         }),
+      })),
+      insert: vi.fn(() => ({
+        values: vi.fn(() => ({ onConflictDoUpdate: vi.fn().mockResolvedValue(undefined) })),
       })),
     },
     pool: { end: vi.fn().mockResolvedValue(undefined) },
@@ -127,6 +138,8 @@ describe('Unit · AppModule / SystemController (app.ts)', () => {
 });
 
 describe('Unit · BullMQ Analysis Worker (worker.ts)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeEach(() => {
     state.dbSelectResults = [];
     state.dbUpdateCalls = [];
@@ -147,6 +160,7 @@ describe('Unit · BullMQ Analysis Worker (worker.ts)', () => {
   it('processes jobs (skip missing/done, ratingIds path, star-bucket path, retry/failed transitions)', async () => {
     process.env.AI_SERVICE_URL = 'http://ai-service:9000';
     process.env.AI_SERVICE_TOKEN = 'test-token';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ embedding: [0.1, 0.2] }) }));
     vi.resetModules();
     await import('../src/worker');
     expect(state.processor).toBeTypeOf('function');

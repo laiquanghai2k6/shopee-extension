@@ -85,16 +85,22 @@ describe('analysis review chat', () => {
   it('sends only the saved review snapshot to the AI service', async () => {
     const star_counts = { '1': 0, '2': 0, '3': 0, '4': 0, '5': 1 };
     dependencies.loadRows.mockResolvedValue([{ id, ownerId: 'owner', status: 'done', result: {
-      counts, chat_corpus: corpus, star_counts,
+      sentiment: 'positive', total: 1, skipped: 0, counts, chat_corpus: corpus, star_counts,
     } }]);
     vi.stubEnv('AI_CHAT_URL', 'http://ai-service:9000/chat');
     vi.stubEnv('AI_SERVICE_TOKEN', 'unit-test-token');
     const expected = { answer: 'Đóng gói chắc chắn [review #101]', evidence: corpus.reviews,
       mode: 'extractive', retrieval: 'lexical' };
     const fetchAI = vi.fn(async (_url: string, options: RequestInit) => {
-      expect(JSON.parse(options.body as string)).toEqual({
-        question: 'Đóng gói?', previous_question: 'Giao hàng?', corpus, counts, summary: { star_counts },
+      const payload = JSON.parse(options.body as string);
+      expect(payload).toMatchObject({ question: 'Đóng gói?', previous_question: 'Giao hàng?', corpus, counts });
+      expect(payload.product_info).toBeUndefined();
+      expect(payload.summary.star_counts).toEqual(star_counts);
+      expect(payload.summary.review_digest).toMatchObject({
+        scope: { collected: 1, analyzed: 1 },
+        overall: { sentiment: 'positive', counts },
       });
+      expect(Object.keys(payload).sort()).toEqual(['corpus', 'counts', 'previous_question', 'question', 'summary']);
       return new globalThis.Response(JSON.stringify(expected));
     });
     vi.stubGlobal('fetch', fetchAI);
