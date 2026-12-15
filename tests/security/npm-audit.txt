@@ -1,0 +1,24 @@
+Shopee Review Analyzer API — Dependency Audit
+Date: 2026-12-12 (UTC+7)
+Scope: backend/package-lock.json after updating drizzle-orm from 0.44.7 to 0.45.4
+
+Backend production dependencies
+Command: npm --prefix backend audit --package-lock-only --omit=dev
+Exit code: 0
+Findings: 0
+Previous production audit: 1 high finding in drizzle-orm (CVE-2026-39356)
+Advisory: https://github.com/advisories/GHSA-gpj5-g38j-94v9
+
+Backend full dependency tree
+Command: npm --prefix backend audit --package-lock-only
+Exit code: 1
+Findings: 7 total (2 critical, 5 moderate)
+Packages reported: tinypool, vitest, @vitest/mocker, @esbuild-kit/core-utils,
+@esbuild-kit/esm-loader, drizzle-kit, esbuild.
+The remaining entries are in the development dependency tree.
+Machine-readable results: npm-audit-results.json
+
+Validation after the update
+Database migration: passed on disposable PostgreSQL 17 and Redis 7
+Backend tests: 18/18 passed, including 6 E2E cases
+TypeScript build: passed

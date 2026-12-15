@@ -1,0 +1,77 @@
+=========================================
+Security Testing - Shopee Review API
+=========================================
+
+=== 1. Authentication & Authorization ===
+
+Test 1.1: Register with valid email and password (8+ chars)
+[0;31m✗ FAIL[0m: Valid registration should succeed
+  [1;33mExpected: 201 or 409[0m
+  [1;33mGot: {"type":"about:blank","title":"Internal Server Error","status":500,"detail":"Internal server error","instance":"/api/v1/auth/register","request_id":"5e5a1d5e-32f0-4b4f-9dc0-13d961c33c28"}[0m
+
+Test 1.2: Register with password < 8 characters (should fail)
+[0;32m✓ PASS[0m: Password too short rejected (422)
+
+Test 1.3: Register with invalid email format
+[0;32m✓ PASS[0m: Invalid email rejected (422)
+
+Test 1.4: SQL Injection attempt in email field
+[0;31m✗ FAIL[0m: SQL injection should be rejected or escaped
+  [1;33mExpected: 422 or safe handling[0m
+  [1;33mGot: {"type":"about:blank","title":"Internal Server Error","status":500,"detail":"Internal server error","instance":"/api/v1/auth/register","request_id":"e866cb95-72f7-4d43-9ee6-34685160da69"}[0m
+
+Test 1.5: Login with valid credentials
+[0;32m✓ PASS[0m: Login successful, token received
+
+Test 1.6: Login with wrong password
+[0;32m✓ PASS[0m: Wrong password rejected (401)
+
+Test 1.7: Access protected endpoint without Bearer token
+[0;32m✓ PASS[0m: No token rejected (401)
+
+Test 1.8: Access with invalid JWT token
+[0;32m✓ PASS[0m: Invalid token rejected (401)
+
+Test 1.9: Access with malformed Bearer header
+[0;32m✓ PASS[0m: Malformed auth header rejected (401)
+
+=== 2. Input Validation & Injection ===
+
+Test 2.1: XSS attempt in review comment
+[0;32m✓ PASS[0m: XSS content accepted but stored safely (JSON API)
+
+Test 2.2: SQL Injection in product ID parameter
+[0;32m✓ PASS[0m: SQL injection in URL rejected (422 or 400)
+
+Test 2.3: Comment exceeding 5000 characters
+[0;32m✓ PASS[0m: Oversized comment rejected (422)
+
+Test 2.4: Invalid rating_star (outside 1-5 range)
+[0;32m✓ PASS[0m: Invalid rating_star rejected (422)
+
+=== 3. Rate Limiting ===
+
+Test 3.1: Register rate limit (attempt 6 requests)
+[0;32m✓ PASS[0m: Rate limit enforced at request 2 (429)
+
+Test 3.2: Rate limit headers present
+[0;31m✗ FAIL[0m: Should include X-RateLimit headers
+  [1;33mExpected: X-RateLimit-*[0m
+  [1;33mGot: Not found[0m
+
+=== 4. Idempotency ===
+
+Test 4.1: Idempotency-Key with invalid characters (dots)
+[0;32m✓ PASS[0m: Invalid Idempotency-Key rejected (400)
+
+Test 4.2: Valid Idempotency-Key with dashes
+[0;32m✓ PASS[0m: Valid Idempotency-Key accepted
+
+=========================================
+          SECURITY TEST SUMMARY
+=========================================
+Total Tests:  17
+[0;32mPassed:       14[0m
+[0;31mFailed:       3[0m
+
+[1;33mPass Rate: 82%[0m

@@ -1,0 +1,392 @@
+[
+  {
+    "path": ".env.example",
+    "bytes": 247,
+    "lines": 4,
+    "sha256": "536996cf2bed6cde84a101fba0e02dc01e2ee06acdab82745147688d1f9c1d6d"
+  },
+  {
+    "path": ".github/CODEOWNERS",
+    "bytes": 18,
+    "lines": 1,
+    "sha256": "fc048f89f19f6924653c14d5cbdbc7584fb5dc821ca87922d14ab5f5eec64476"
+  },
+  {
+    "path": ".github/workflows/ci.yml",
+    "bytes": 1854,
+    "lines": 54,
+    "sha256": "00034e3a506cd72c6c24132e0af7dd47fbf5d710385c2701a05dbb6f614f4346"
+  },
+  {
+    "path": ".gitignore",
+    "bytes": 104,
+    "lines": 10,
+    "sha256": "fad0f70955561884ff23b5e080ab9dd52ae1e2e45ec2aa1dc091be920cd4657c"
+  },
+  {
+    "path": "README.md",
+    "bytes": 6996,
+    "lines": 83,
+    "sha256": "14c9218ce9ae949f672c34abe7e65e21b0d10bc957378dfe83e568310d112877"
+  },
+  {
+    "path": "backend/.env.example",
+    "bytes": 231,
+    "lines": 6,
+    "sha256": "3eff1156aa001357b179126bc647cb9735f753fb11eda540dc12feb9b391a55f"
+  },
+  {
+    "path": "backend/Dockerfile",
+    "bytes": 636,
+    "lines": 19,
+    "sha256": "5e95a62abdab7810dee01478e4d61837e64dea014e3b17821a4bf9d32d6a9e2c"
+  },
+  {
+    "path": "backend/drizzle.config.ts",
+    "bytes": 242,
+    "lines": 2,
+    "sha256": "6a0c60e9c66100e5d0e938d731e2ee380d45ed90daf5181c9dbb2f4296a2051c"
+  },
+  {
+    "path": "backend/drizzle/0000_init.sql",
+    "bytes": 1442,
+    "lines": 8,
+    "sha256": "f049e1d27d60fcdb4b6e26f71c87f4b5d7ed9fd30a8875ce2ec2a70524042f15"
+  },
+  {
+    "path": "backend/drizzle/0001_google_accounts.sql",
+    "bytes": 121,
+    "lines": 2,
+    "sha256": "08c75c431a441b3c3f090ee39e7cf8fc0576acef958b318ca05614e49ecfdf6b"
+  },
+  {
+    "path": "backend/package.json",
+    "bytes": 1232,
+    "lines": 29,
+    "sha256": "19868bda79f250aa2cf0c913b7cad12c983282ae924370fc809a117f84dba625"
+  },
+  {
+    "path": "backend/src/analyses.ts",
+    "bytes": 2767,
+    "lines": 46,
+    "sha256": "a4dbcc8daf0be693fab37f511f50f453c48c97f2cd25324d41dda2c874249d4f"
+  },
+  {
+    "path": "backend/src/app.ts",
+    "bytes": 1237,
+    "lines": 22,
+    "sha256": "52a717dd1597417db71db87e9127a40ba04f73818e65f82c1a98d73686040833"
+  },
+  {
+    "path": "backend/src/auth.ts",
+    "bytes": 6691,
+    "lines": 97,
+    "sha256": "6991eb22999a3affa4a85a330de426d7558d3e80ae432c61c2f4743debe4dcba"
+  },
+  {
+    "path": "backend/src/db.ts",
+    "bytes": 535,
+    "lines": 13,
+    "sha256": "66b20349e5c61ab1e4bedeb84f25f5f458e38c28fd2a9f746f60666212c5a5ab"
+  },
+  {
+    "path": "backend/src/main.ts",
+    "bytes": 1416,
+    "lines": 22,
+    "sha256": "7cb84481bbef1fda4020ea3a7e7e0dcb9b0c6db69ce458de878ae200a2e70bc2"
+  },
+  {
+    "path": "backend/src/migrate.ts",
+    "bytes": 1016,
+    "lines": 21,
+    "sha256": "87bc8d532e2c16067c4f96a3dfa4b6eed3f49beea6860b3b4148808cc4583c71"
+  },
+  {
+    "path": "backend/src/platform.ts",
+    "bytes": 4438,
+    "lines": 69,
+    "sha256": "c56c90318c3d034b40b00cd858b437360c2930c790700a22ad1b912231418ae4"
+  },
+  {
+    "path": "backend/src/reviews.ts",
+    "bytes": 10608,
+    "lines": 134,
+    "sha256": "03d8cadd359d660292d7f6d7eecad7ed4b8c402620dc636e8c9c98a1e73409ad"
+  },
+  {
+    "path": "backend/src/schema.ts",
+    "bytes": 2441,
+    "lines": 44,
+    "sha256": "49fc961f76beae4fc372cb63f28198c717db9078d7f3030d15f83e10a441b0ce"
+  },
+  {
+    "path": "backend/src/seed.ts",
+    "bytes": 649,
+    "lines": 8,
+    "sha256": "e8323dde2ecfd645f81ef3b52abcf951e126874f69e704cf63fb904aa003e459"
+  },
+  {
+    "path": "backend/src/worker.ts",
+    "bytes": 1572,
+    "lines": 24,
+    "sha256": "07554573c1c9e8b9bad8e0b4853b7762353861d5b81f1cbbd1f573c1e71e72d1"
+  },
+  {
+    "path": "backend/test/api.e2e.test.ts",
+    "bytes": 6989,
+    "lines": 92,
+    "sha256": "4be9772213dacef09df55de9ee416dba2cc2d162b76372a22171c6d984de25f0"
+  },
+  {
+    "path": "backend/test/core.test.ts",
+    "bytes": 409,
+    "lines": 8,
+    "sha256": "dce797c92adf20fd6270d15efbf61c6dc1e590d575f5f3a55e25dae8aa54b9ec"
+  },
+  {
+    "path": "backend/tsconfig.json",
+    "bytes": 310,
+    "lines": 4,
+    "sha256": "311149b4842fe406de4c8f6b32b156ca3888e89ecd59adabcf12481e4c620407"
+  },
+  {
+    "path": "docker-compose.yml",
+    "bytes": 2230,
+    "lines": 70,
+    "sha256": "48185355d6867dd31bb5ebdee0ed6f5438d17ba7fe793a9e669ad0f3fc27869a"
+  },
+  {
+    "path": "docs/evidence/01-201-register.png",
+    "bytes": 36700,
+    "lines": null,
+    "sha256": "35c77588a541a28245fe7c07086282be6c1361a70efa1447720945c2bda55b24"
+  },
+  {
+    "path": "docs/evidence/02-202-ingest.png",
+    "bytes": 22861,
+    "lines": null,
+    "sha256": "e0412719af7bd3162ae084b6d79a0e2b78ea8da04564a13cbf861aacd35acd11"
+  },
+  {
+    "path": "docs/evidence/03-200-list-reviews.png",
+    "bytes": 34690,
+    "lines": null,
+    "sha256": "84258e26ea1b22a13866dd856d792cb344f9d6215f1f6982c375d95c698523e0"
+  },
+  {
+    "path": "docs/evidence/04-304-not-modified.png",
+    "bytes": 20344,
+    "lines": null,
+    "sha256": "01bdad32dc958c32c730f2f0c183a54206598c1bece89eb39ed68e4531386f3d"
+  },
+  {
+    "path": "docs/evidence/05-202-create-analysis.png",
+    "bytes": 25373,
+    "lines": null,
+    "sha256": "6b476a3510c958fb43acbd08338603ba19888f0e18dca3fd5637b31161559883"
+  },
+  {
+    "path": "docs/evidence/06-200-get-analysis.png",
+    "bytes": 28435,
+    "lines": null,
+    "sha256": "b85f6c5f6eb0372fa9290e41899eda90fd73c3ce08ed1a96cf407ff82abb78e6"
+  },
+  {
+    "path": "docs/evidence/07-400-bad-request.png",
+    "bytes": 28193,
+    "lines": null,
+    "sha256": "1bacac92c75988aaf60531bf7658758a74042fb464550e80a1df520313adf7a3"
+  },
+  {
+    "path": "docs/evidence/08-401-unauthorized.png",
+    "bytes": 25749,
+    "lines": null,
+    "sha256": "bad7352f55404abfa3b7a417e26b973c3c40e29a62a80d9f5e59a468f184180b"
+  },
+  {
+    "path": "docs/evidence/09-403-forbidden.png",
+    "bytes": 28890,
+    "lines": null,
+    "sha256": "748d8caa9009c83cb7a35c267e813488984c10a0ac5a1ca218e82526cb5b4984"
+  },
+  {
+    "path": "docs/evidence/10-404-not-found.png",
+    "bytes": 26380,
+    "lines": null,
+    "sha256": "bf490d2ae788228c1af629a7f91da4e620e65e2dba06ad4796a8f62739fedde7"
+  },
+  {
+    "path": "docs/evidence/11-409-conflict.png",
+    "bytes": 28792,
+    "lines": null,
+    "sha256": "174539bead22ea7dcf3f391aecf2ee5ed4c8cb38e0533b6b7f74293e67858ee4"
+  },
+  {
+    "path": "docs/evidence/12-422-unprocessable.png",
+    "bytes": 28922,
+    "lines": null,
+    "sha256": "a95497df84c591bfe754a1fc8191ce45e9e21c041e949fbe578c83cfc3c7f0e6"
+  },
+  {
+    "path": "docs/evidence/13-429-rate-limit.png",
+    "bytes": 29789,
+    "lines": null,
+    "sha256": "7888910e3e44363bf63a2397f7d7109bd128a071b279413303b9a058db6b84df"
+  },
+  {
+    "path": "docs/evidence/swagger-ui.png",
+    "bytes": 89382,
+    "lines": null,
+    "sha256": "8e8c7287b263892c1c32a3732c3b11ccfd0723b336327e9d33ae28c70727cf6c"
+  },
+  {
+    "path": "docs/openapi.yaml",
+    "bytes": 22740,
+    "lines": 615,
+    "sha256": "21edf511cac8f9448556dd7418cf0b4c77d19df989224694970b67d3bcee7c2c"
+  },
+  {
+    "path": "docs/week12-progress-report.md",
+    "bytes": 4651,
+    "lines": 68,
+    "sha256": "0804eefa422629dcaf37d950d960d5c4c124c96c40f729440b87b1469f14bd42"
+  },
+  {
+    "path": "docs/week12-project-brief.md",
+    "bytes": 6404,
+    "lines": 60,
+    "sha256": "ac86358e8811d0555f476c0dd175e10d218472b4dabab959d49da84c5e34bf4e"
+  },
+  {
+    "path": "docs/week13-report.md",
+    "bytes": 6603,
+    "lines": 62,
+    "sha256": "b881e3aad6a00bf0e0e37c1707c23d7707d1647aca3443b3b8103258075f3f73"
+  },
+  {
+    "path": "docs/week13-slides.md",
+    "bytes": 1465,
+    "lines": 25,
+    "sha256": "5fa06414fb5d499f335bca5822388e96f7fc30773d533a25b32399fb7fc1440e"
+  },
+  {
+    "path": "extension/.env.example",
+    "bytes": 127,
+    "lines": 2,
+    "sha256": "428e40344a0d11e63c1bd709e9ebc907ab7d9c4a5ff01e8dd8ec5c6ad548c231"
+  },
+  {
+    "path": "extension/build.mjs",
+    "bytes": 1116,
+    "lines": 17,
+    "sha256": "eb69c2db5b7f92d6b5ed5739a463a11577f99b13ea824f3c4ea343824bb852b5"
+  },
+  {
+    "path": "extension/manifest.json",
+    "bytes": 531,
+    "lines": 13,
+    "sha256": "20ee5cff6c03244338c1fbbe02d03b3c747e45f8787d7c6b8987ce1f620e238e"
+  },
+  {
+    "path": "extension/package-lock.json",
+    "bytes": 36709,
+    "lines": 1170,
+    "sha256": "cf5d2f7073f3f3b85dec23a3da3bd51d2c36ca0f028b3f5fbe268bc4ed9d4519"
+  },
+  {
+    "path": "extension/package.json",
+    "bytes": 241,
+    "lines": 5,
+    "sha256": "47d650d4535c776f9d886c2ffa8d5fb3f10a453b038bd5e5f9ad519ea65e9189"
+  },
+  {
+    "path": "extension/popup.html",
+    "bytes": 7551,
+    "lines": 94,
+    "sha256": "ce8b367c6e5735943fc0ecb801f911f11ab429d2529bdcd38c9789833ccd0811"
+  },
+  {
+    "path": "extension/src/background.ts",
+    "bytes": 5330,
+    "lines": 71,
+    "sha256": "b6007cc57af3169ebdaecaf7df65e1d39bd52fe57b85bdf899cc90ce4208eaf4"
+  },
+  {
+    "path": "extension/src/content.ts",
+    "bytes": 2664,
+    "lines": 25,
+    "sha256": "4a6290d6dc56ca55523dbaf6d1b8b08024f937bde188952fc85fd2011094a190"
+  },
+  {
+    "path": "extension/src/messages.ts",
+    "bytes": 862,
+    "lines": 5,
+    "sha256": "e8c00de655830a93bda994e5480ea4a58d87ef3a6e5b1b9e3d5b5c057fe87710"
+  },
+  {
+    "path": "extension/src/normalize.ts",
+    "bytes": 1202,
+    "lines": 17,
+    "sha256": "e9561a2fa37518c08a1db31d1afa29dcec8d3f98e93628bea2dfd1a730be619a"
+  },
+  {
+    "path": "extension/src/page.ts",
+    "bytes": 2058,
+    "lines": 39,
+    "sha256": "9fdfa8e5b61e45bbe2f8ec7fe8caaffbba8617423a8fa3d7ec8278da99a85b28"
+  },
+  {
+    "path": "extension/src/popup.ts",
+    "bytes": 6851,
+    "lines": 163,
+    "sha256": "b3ed3d7516a76d5422ec69470933c5f046e426c966039e09e1dcb86350d42bfa"
+  },
+  {
+    "path": "extension/tsconfig.json",
+    "bytes": 219,
+    "lines": 1,
+    "sha256": "dca0329cc4b78f6a331c8884644574e80a3cf6b2b009bd774bd5be424b0be8bc"
+  },
+  {
+    "path": "legacy/background.js",
+    "bytes": 487,
+    "lines": 12,
+    "sha256": "e08a09452eeb832c6f8a2e397695330e4f39b81227282f9b9a82f88a9b03d91c"
+  },
+  {
+    "path": "legacy/content.js",
+    "bytes": 1804,
+    "lines": 55,
+    "sha256": "9c16f11fb81fbade5dc237d5e7973b8a8eac5103a9613dfeacd8f539ad2d841c"
+  },
+  {
+    "path": "legacy/manifest.json",
+    "bytes": 713,
+    "lines": 33,
+    "sha256": "a74464a6ffeb20744a6517d64c62788bcaafeaf6f6a2722b57c481fb64766ce5"
+  },
+  {
+    "path": "legacy/page.js",
+    "bytes": 1567,
+    "lines": 38,
+    "sha256": "1461d7122013d49f75222b998cecd0a654a8c29b1145acb7704fc7c1169f53bc"
+  },
+  {
+    "path": "legacy/server.py",
+    "bytes": 1706,
+    "lines": 39,
+    "sha256": "b847b4f39226c01a9efa321d39fcb5d467385d07931b748a5f69ab16f88f254a"
+  },
+  {
+    "path": "observability/alerts.yml",
+    "bytes": 323,
+    "lines": 8,
+    "sha256": "241d477e463d0b25dbf8c8f7102f3108e9752de015fef3d114c360d5fb098dcf"
+  },
+  {
+    "path": "observability/prometheus.yml",
+    "bytes": 195,
+    "lines": 8,
+    "sha256": "7e35ce59b4c55cdb3919e8fbc0146bd4ede700d78b51af584d480eef8f39835c"
+  }
+]
