@@ -13,7 +13,10 @@
     "db:seed": "tsx src/seed.ts",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=src/**/*.ts --coverage.exclude=src/**/*.spec.ts test/core.test.ts test/analysis-chat.test.ts src/analysis-chat.spec.ts"
+    "test:unit": "vitest run test/core.test.ts src/analysis-chat.spec.ts test/unit.platform.test.ts",
+    "test:integration": "vitest run test/analysis-chat.test.ts test/integration.api-flows.test.ts",
+    "test:system": "vitest run test/api.e2e.test.ts",
+    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=src/**/*.ts --coverage.exclude=src/**/*.spec.ts --coverage.exclude=src/main.ts --coverage.exclude=src/migrate.ts --coverage.exclude=src/seed.ts test/core.test.ts src/analysis-chat.spec.ts test/unit.platform.test.ts test/analysis-chat.test.ts test/integration.api-flows.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
