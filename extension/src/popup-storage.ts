@@ -3,7 +3,7 @@ import type { ChatAnswer } from './messages';
 export type ChatTurn = {
   analysisId: string;
   question: string;
-  response: Omit<ChatAnswer, 'evidence'> & { evidence: Pick<ChatAnswer['evidence'][number], 'rating_id' | 'rating_star'>[] };
+  response: Omit<ChatAnswer, 'evidence'> & { evidence: ChatAnswer['evidence'] };
 };
 
 export const CHAT_HISTORY_LIMIT = 20;

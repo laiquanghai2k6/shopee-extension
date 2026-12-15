@@ -8,9 +8,7 @@ import { analyses } from './schema';
 import { AuthRequest, JwtGuard, parse } from './auth';
 import { z } from 'zod';
 import { ANALYSIS_REVIEW_LIMIT, type ProductInfo } from './analysis-input';
-import { enforceRate } from './platform';
-import { buildAnalysisSummary } from './analysis-summary';
-import { answerFromAnalysisReport } from './analysis-chat';
+import { buildAnalysisSummary, buildReviewDigest } from './analysis-summary';
 
 const aspectResult = z.strictObject({
   counts: z.strictObject({
@@ -75,12 +73,13 @@ const chatResponse = z.strictObject({
     text: z.string().min(1).max(360),
   })).max(3).optional(),
   mode: z.enum(['llm', 'extractive', 'statistics', 'insufficient', 'product']),
-  retrieval: z.enum(['hybrid', 'lexical', 'none']),
+  retrieval: z.enum(['hybrid', 'lexical', 'analysis_flag', 'none']),
 });
 const count = z.number().int().nonnegative();
 const sentimentCounts = z.strictObject({
   negative: count, neutral: count, positive: count, insufficient: count.optional(),
 });
+const sentimentByStar = z.record(z.enum(['1', '2', '3', '4', '5']), sentimentCounts);
 const duplicateGroup = z.strictObject({
   id: z.string(), copies: count, topScore: z.number().min(0).max(1).nullable(), summary: z.string(),
 });
@@ -98,22 +97,26 @@ export type AiResult = {
   requested_total?: number;
   counts: z.infer<typeof sentimentCounts>;
   star_counts?: z.infer<typeof starCounts>;
+  sentiment_by_star?: z.infer<typeof sentimentByStar>;
   review_filter?: z.infer<typeof reviewFilter>;
   evidence: { rating_id: string; label: 'negative' | 'neutral' | 'positive'; comment: string }[];
   review_warnings: {
     warning_count: number;
     reason_counts: { duplicate_text: number; generic_text: number; rating_text_mismatch: number };
     examples: { rating_id: string; comment: string; reasons: ('duplicate_text' | 'generic_text' | 'rating_text_mismatch')[] }[];
+    generic_examples?: z.infer<typeof chatReview>[];
     rating_mismatch_examples?: z.infer<typeof chatReview>[];
     groups?: z.infer<typeof duplicateGroup>[];
   };
   aspects?: z.infer<typeof aspectsResult>;
+  aspects_by_star?: Record<string, z.infer<typeof aspectsResult>>;
   taste?: z.infer<typeof tasteResult>;
   review_risk?: z.infer<typeof reviewRisk>;
   review_relevance?: z.infer<typeof reviewRelevance>;
   chat_corpus?: z.infer<typeof chatCorpus>;
   product_info?: ProductInfo;
   report_details?: z.infer<typeof reportDetails>;
+  review_digest?: Record<string, unknown>;
 };
 type AiReview = { rating_id: string; rating_star: number; comment: string;
   ctime?: number; has_media?: boolean; like_count?: number };
@@ -130,9 +133,11 @@ export class HttpAiClient implements AiClient {
       total: z.number().int().nonnegative(), skipped: z.number().int().nonnegative(),
       counts: sentimentCounts,
       star_counts: starCounts.optional(),
+      sentiment_by_star: sentimentByStar.optional(),
       review_filter: reviewFilter.optional(),
       evidence: z.array(z.strictObject({ rating_id: z.string(), label: z.enum(['negative', 'neutral', 'positive']), comment: z.string() })).max(6),
       aspects: aspectsResult.optional(),
+      aspects_by_star: z.record(z.enum(['1', '2', '3', '4', '5']), aspectsResult).optional(),
       taste: tasteResult.optional(),
       review_risk: reviewRisk.optional(),
       review_relevance: reviewRelevance.optional(),
@@ -142,6 +147,7 @@ export class HttpAiClient implements AiClient {
         warning_count: z.number().int().nonnegative(),
         reason_counts: z.strictObject({ duplicate_text: z.number().int().nonnegative(), generic_text: z.number().int().nonnegative(), rating_text_mismatch: z.number().int().nonnegative() }),
         examples: z.array(z.strictObject({ rating_id: z.string(), comment: z.string(), reasons: z.array(z.enum(['duplicate_text', 'generic_text', 'rating_text_mismatch'])) })).max(5),
+        generic_examples: z.array(chatReview).max(5).optional(),
         rating_mismatch_examples: z.array(chatReview).max(4).optional(),
         groups: z.array(duplicateGroup).max(5).optional(),
       }),
@@ -170,7 +176,7 @@ export class AnalysesController {
     parse(z.uuid(), id);
     const [row] = await db.select({
       id: analyses.id, ownerId: analyses.ownerId, status: analyses.status,
-      result: sql<AiResult | null>`${analyses.result} - 'chat_corpus' - 'product_info'`,
+      result: sql<AiResult | null>`${analyses.result} - 'chat_corpus' - 'product_info' - 'review_digest'`,
       chatAvailable: sql<boolean>`coalesce(jsonb_typeof(${analyses.result}->'chat_corpus') = 'object', false)`,
     }).from(analyses).where(eq(analyses.id, id));
     this.checkOwner(row, req.userId);
@@ -190,12 +196,9 @@ export class AnalysesController {
   @ApiResponse({ status: 200, description: 'Answer with citations from this analysis snapshot' })
   async chat(@Param('id') id: string, @Body() body: unknown, @Req() req: AuthRequest, @Res({ passthrough: true }) res: Response) {
     const { question, previous_question } = parse(chatRequest, body);
-    await enforceRate(`chat:${req.userId}`, 12, 60, res);
     const row = await this.ownedAnalysis(id, req.userId);
     if (row.status !== 'done') throw new ConflictException('Hãy chờ phân tích hoàn tất rồi đặt câu hỏi.');
     res.setHeader('Cache-Control', 'private, no-store');
-    const reportAnswer = row.result && answerFromAnalysisReport(row.result, question, previous_question);
-    if (reportAnswer) return chatResponse.parse(reportAnswer);
     if (!row.result?.chat_corpus) throw new ConflictException('Hãy phân tích lại sản phẩm để bật hỏi đáp.');
     const { AI_CHAT_URL: url, AI_SERVICE_TOKEN: token } = process.env;
     try {
@@ -206,9 +209,14 @@ export class AnalysesController {
         body: JSON.stringify({
           question, previous_question, corpus: row.result.chat_corpus, counts: row.result.counts,
           product_info: row.result.product_info,
-          summary: { star_counts: row.result.star_counts, aspects: row.result.aspects, taste: row.result.taste },
+          summary: {
+            star_counts: row.result.star_counts,
+            aspects: row.result.aspects,
+            taste: row.result.taste,
+            review_digest: buildReviewDigest(row.result) ?? row.result.review_digest ?? undefined,
+          },
         }),
-        signal: AbortSignal.timeout(24000),
+        signal: AbortSignal.timeout(100_000),
       });
       if (!response.ok) throw Error(`AI chat returned ${response.status}`);
       return chatResponse.parse(await response.json());

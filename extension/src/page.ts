@@ -60,15 +60,17 @@ async function fetchAllRatings({ shopid, itemid, max, star, offset: start = 0 }:
   return { ratings: all };
 }
 window.addEventListener('message', async event => {
-  if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'SRA_FETCH' || event.data.channel !== __SRA_CHANNEL__) return;
+  const isSuggestion = __SRA_CHANNEL__ === 'analyser' && event.data?.channel === 'suggestion';
+  if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'SRA_FETCH' ||
+    (event.data.channel !== __SRA_CHANNEL__ && !isSuggestion)) return;
   const request = event.data as PageRequest;
   if (!/^\d+$/.test(request.shopid) || !/^\d+$/.test(request.itemid) ||
     !Number.isInteger(request.star) || request.star < 0 || request.star > 5 ||
     !Number.isInteger(request.max) || request.max < 1 ||
-    request.max > (__SRA_CHANNEL__ === 'collector' ? COLLECTOR_REVIEW_LIMIT : ANALYSIS_REVIEW_LIMIT) ||
+    request.max > (request.channel === 'collector' ? COLLECTOR_REVIEW_LIMIT : request.channel === 'suggestion' ? 300 : ANALYSIS_REVIEW_LIMIT) ||
     (request.offset !== undefined && (!Number.isSafeInteger(request.offset) || request.offset < 0))) return;
   let reply: PageResult;
-  const response = { type: 'SRA_RESULT', channel: __SRA_CHANNEL__, shopid: request.shopid, itemid: request.itemid, star: request.star, requestId: request.requestId } as const;
+  const response = { type: 'SRA_RESULT', channel: request.channel, shopid: request.shopid, itemid: request.itemid, star: request.star, requestId: request.requestId } as const;
   try { reply = { ...response, ok: true, ...await fetchAllRatings(request) }; }
   catch (e) { reply = { ...response, ok: false, error: String(e) }; }
   window.postMessage(reply, location.origin);

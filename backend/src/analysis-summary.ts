@@ -48,3 +48,44 @@ export function buildAnalysisSummary(result: AiResult) {
     },
   };
 }
+
+export function buildReviewDigest(result: AiResult) {
+  if (!result.counts) return null;
+  const labels = {
+    quality: 'Chất lượng', price: 'Giá', delivery: 'Giao hàng',
+    packaging: 'Đóng gói', shop: 'Shop',
+  } as const;
+  const topics = Object.entries(labels).map(([key, label]) => {
+    const data = result.aspects?.[key as keyof typeof labels];
+    const counts = data?.counts;
+    return {
+      key, label,
+      counts: {
+        positive: counts?.positive ?? 0,
+        neutral: counts?.neutral ?? 0,
+        negative: counts?.negative ?? 0,
+        not_mentioned: counts?.not_mentioned ?? 0,
+      },
+      evidence: (data?.evidence ?? []).slice(0, 2).map(({ rating_id, label: sentiment, comment }) => ({
+        rating_id, sentiment, comment: comment.slice(0, 180),
+      })),
+    };
+  });
+  const genericExamples = result.review_warnings?.generic_examples ??
+    (result.review_warnings?.examples ?? []).filter(({ reasons }) => reasons.includes('generic_text'))
+      .map(({ rating_id, comment }) => ({ rating_id, rating_star: null, comment }));
+  return {
+    scope: { collected: result.total + result.skipped, analyzed: result.total },
+    overall: { sentiment: result.sentiment, counts: result.counts },
+    topics,
+    issues: (result.report_details?.issues ?? []).slice(0, 3)
+      .map(({ aspect, text }) => ({ aspect, text: text.slice(0, 180) })),
+    warning_counts: result.review_warnings?.reason_counts ?? {},
+    generic_examples: genericExamples.slice(0, 5)
+      .map(({ rating_id, rating_star, comment }) => ({ rating_id, rating_star, comment })),
+    rating_mismatch_examples: (result.review_warnings?.rating_mismatch_examples ?? []).slice(0, 4)
+      .map(({ rating_id, rating_star, comment }) => ({ rating_id, rating_star, comment })),
+    warning_examples: (result.review_warnings?.examples ?? []).slice(0, 3)
+      .map(({ rating_id, reasons }) => ({ rating_id, reasons })),
+  };
+}

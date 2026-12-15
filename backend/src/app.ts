@@ -9,6 +9,7 @@ import { AuthController, JwtGuard } from './auth';
 import { ReviewsController, ReviewsService } from './reviews';
 import { AnalysesController } from './analyses';
 import { ArchiveController } from './archive';
+import { RecommendationProfilesController } from './recommendation-profiles';
 
 @Controller()
 class SystemController {
@@ -19,5 +20,5 @@ class SystemController {
   }
   @Get('/metrics') async metrics(@Res() res: Response) { res.type(registry.contentType).send(await registry.metrics()); }
 }
-@Module({ controllers: [SystemController, AuthController, ReviewsController, AnalysesController, ArchiveController], providers: [JwtGuard, ReviewsService, { provide: APP_FILTER, useClass: ProblemFilter }, { provide: APP_INTERCEPTOR, useClass: DeprecationInterceptor }] })
+@Module({ controllers: [SystemController, AuthController, ReviewsController, AnalysesController, ArchiveController, RecommendationProfilesController], providers: [JwtGuard, ReviewsService, { provide: APP_FILTER, useClass: ProblemFilter }, { provide: APP_INTERCEPTOR, useClass: DeprecationInterceptor }] })
 export class AppModule {}

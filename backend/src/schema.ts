@@ -34,6 +34,15 @@ export const analyses = pgTable('analyses', {
   result: jsonb('result').$type<AiResult>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+export const recommendationProfiles = pgTable('recommendation_profiles', {
+  productId: uuid('product_id').primaryKey().references(() => products.id),
+  reviewHash: varchar('review_hash', { length: 64 }).notNull(),
+  sampledCount: integer('sampled_count').notNull(),
+  sourceReviewCount: integer('source_review_count'),
+  profile: jsonb('profile').$type<Record<string, unknown>>().notNull(),
+  embedding: jsonb('embedding').$type<number[] | null>(),
+  generatedAt: timestamp('generated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 export const idempotency = pgTable('idempotency_keys', {
   key: varchar('key', { length: 255 }).notNull(),
   ownerId: uuid('owner_id').notNull().references(() => users.id),
