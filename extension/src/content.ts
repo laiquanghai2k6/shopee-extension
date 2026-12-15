@@ -78,7 +78,7 @@ function fetchSuggestionReviews(product: Recommendation, star: StarFilter, max: 
 
 type CollectedSample = { ratings: Rating[]; ratingIds: string[]; perStar: Record<string, number> };
 const SAMPLE_PER_STAR = 10;
-const SAMPLE_TOTAL = 50;
+const SAMPLE_TOTAL = 25;
 
 async function collectRecommendationSample(product: Recommendation, progress: (text: string) => void): Promise<CollectedSample> {
   const groups = new Map<number, { pool: Rating[]; selected: Rating[]; ids: Set<string>; attempted: Set<string>; offset: number; exhausted: boolean }>();
@@ -295,7 +295,7 @@ function renderSuggestion(product: Recommendation, ratings: Record<string, unkno
   const summary = document.createElement('div');
   summary.textContent = count
     ? `${bayesian.toFixed(2)}/5 (điểm sao đã làm mượt) · ${Math.round(positive * 100)}% review 4–5★ · ${Math.round(negative * 100)}% review 1–2★ · mẫu ${count}`
-    : 'Không có review hợp lệ trong mẫu 50 review.';
+    : `Không có review hợp lệ trong mẫu ${SAMPLE_TOTAL} review.`;
   const context = document.createElement('small');
   const extended = product as Partial<PdpRecommendation>;
   context.textContent = [product.rating !== undefined ? `Shopee ${product.rating.toFixed(2)}★` : '', product.rating_count ? `${product.rating_count} lượt đánh giá` : '', product.price_vnd ? `${Math.round(product.price_vnd).toLocaleString('vi-VN')}₫` : '', extended.shop_name, extended.is_ad ? 'Quảng cáo' : '', extended.is_virtual ? 'Sản phẩm ảo' : ''].filter(Boolean).join(' · ');
