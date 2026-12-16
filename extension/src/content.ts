@@ -617,11 +617,8 @@ async function analyseSuggestionList<T extends Recommendation>(
 }
 
 function suggestionCompletionText(summary: Awaited<ReturnType<typeof analyseSuggestionList>>) {
-  const formatQuartiles = (values?: number[]) => values?.map(value => value.toFixed(2)).join('/') ?? 'chưa đủ dữ liệu';
-  const calibration = summary.calibratedProfiles >= 20
-    ? ` Hiệu chỉnh ${summary.calibratedProfiles} hồ sơ (P25/P50/P75): chênh lệch điểm ${formatQuartiles(summary.qualityGapQuartiles)}; tương đồng ${formatQuartiles(summary.similarityQuartiles)}. Ngưỡng: nâng cấp ≥${summary.qualityUpgradeThreshold.toFixed(2)} và bù nhược điểm chính; thay thế ≥${summary.similarityThreshold?.toFixed(2)}.`
-    : ` Chưa đủ hồ sơ có embedding để hiệu chỉnh (${summary.calibratedProfiles}/20 tối thiểu); nâng cấp vẫn cần chênh lệch ≥${summary.qualityUpgradeThreshold.toFixed(2)} và bù nhược điểm chính.`;
-  return `AI đã xử lý ${summary.completed} sản phẩm, hiển thị ${summary.displayed} kết quả${summary.skipped ? `; lỗi ${summary.skipped}` : ''}.${calibration}`;
+  const skipped = summary.skipped ? ` Không phân tích được ${summary.skipped} sản phẩm.` : '';
+  return `Đã phân tích ${summary.completed} sản phẩm gợi ý, hiển thị ${summary.displayed} kết quả.${skipped}`;
 }
 
 async function analyseRecommendations() {

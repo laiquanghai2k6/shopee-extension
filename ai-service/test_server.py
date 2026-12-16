@@ -213,6 +213,20 @@ class ServerTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             s.analyse([{"rating_id": "1", "comment": "ok", "has_media": "yes"}], fake_tokenizer, model, 128)
 
+    def test_analyse_accepts_exact_review_and_title_limits(self):
+        s = self.server
+        model = FakeSentimentModel({})
+        reviews = [{"rating_id": str(i), "comment": " "} for i in range(s.MAX_REVIEWS)]
+
+        result = s.analyse(reviews, fake_tokenizer, model, 128, product_title="x" * 500)
+        self.assertEqual(result["total"], 0)
+        self.assertEqual(result["skipped"], s.MAX_REVIEWS)
+
+        with self.assertRaisesRegex(ValueError, "at most"):
+            s.analyse(reviews + [{"rating_id": "extra", "comment": " "}], fake_tokenizer, model, 128)
+        with self.assertRaisesRegex(ValueError, "product_title"):
+            s.analyse([], fake_tokenizer, model, 128, product_title="x" * 501)
+
     def test_analyse_sentiment_branches_and_optional_models(self):
         s = self.server
         # unknown sentiment (no substantive reviews: empty + insufficient)
@@ -337,6 +351,21 @@ class ServerTest(unittest.TestCase):
                 )
             self.assertEqual(ctx.exception.status_code, 413)
 
+            # A request body at the byte limit is accepted; one byte over is rejected.
+            exact_payload = b'{"ok":true}'
+            exact = asyncio.run(s.request_data(
+                FakeRequest(state, headers={"authorization": "Bearer tok-123"}, chunks=[exact_payload]),
+                len(exact_payload),
+            ))
+            self.assertEqual(exact, {"ok": True})
+            with self.assertRaises(s.HTTPException) as ctx:
+                asyncio.run(s.request_data(
+                    FakeRequest(state, headers={"authorization": "Bearer tok-123"},
+                                chunks=[exact_payload + b" "]),
+                    len(exact_payload),
+                ))
+            self.assertEqual(ctx.exception.status_code, 413)
+
             # 400 non-object JSON
             with self.assertRaises(s.HTTPException) as ctx:
                 asyncio.run(
@@ -409,6 +438,53 @@ class ServerTest(unittest.TestCase):
                 )
             )
             self.assertEqual(chat_res["answer"], "Sản phẩm được khen nhiều.")
+
+            # Chat accepts exact review-count and passage-length limits.
+            chat_mock.answer.side_effect = None
+            chat_mock.answer.return_value = {"answer": "ok"}
+            max_reviews_chat = json.dumps({
+                "corpus": {"reviews": [
+                    {"rating_id": str(i), "comment": "x"} for i in range(s.MAX_REVIEWS)
+                ]},
+                "counts": {"positive": 0, "neutral": 0, "negative": 0},
+                "question": "ok",
+            }).encode()
+            max_chat_response = asyncio.run(s.chat_endpoint(
+                FakeRequest(state, headers={"authorization": "Bearer tok-123"}, chunks=[max_reviews_chat])
+            ))
+            self.assertEqual(max_chat_response["answer"], "ok")
+
+            over_reviews_chat = json.dumps({
+                "corpus": {"reviews": [
+                    {"rating_id": str(i), "comment": "x"} for i in range(s.MAX_REVIEWS + 1)
+                ]},
+                "counts": {"positive": 0, "neutral": 0, "negative": 0},
+                "question": "ok",
+            }).encode()
+            with self.assertRaises(s.HTTPException) as ctx:
+                asyncio.run(s.chat_endpoint(
+                    FakeRequest(state, headers={"authorization": "Bearer tok-123"}, chunks=[over_reviews_chat])
+                ))
+            self.assertEqual(ctx.exception.status_code, 400)
+
+            exact_passage_chat = json.dumps({
+                "corpus": {"reviews": [{"rating_id": "1", "comment": "x" * 1200}]},
+                "counts": {"positive": 0, "neutral": 0, "negative": 0},
+                "question": "ok",
+            }).encode()
+            asyncio.run(s.chat_endpoint(
+                FakeRequest(state, headers={"authorization": "Bearer tok-123"}, chunks=[exact_passage_chat])
+            ))
+            over_passage_chat = json.dumps({
+                "corpus": {"reviews": [{"rating_id": "1", "comment": "x" * 1201}]},
+                "counts": {"positive": 0, "neutral": 0, "negative": 0},
+                "question": "ok",
+            }).encode()
+            with self.assertRaises(s.HTTPException) as ctx:
+                asyncio.run(s.chat_endpoint(
+                    FakeRequest(state, headers={"authorization": "Bearer tok-123"}, chunks=[over_passage_chat])
+                ))
+            self.assertEqual(ctx.exception.status_code, 400)
 
             # POST /chat ValueError from chat.answer -> 400
             chat_mock.answer.side_effect = ValueError("empty question")

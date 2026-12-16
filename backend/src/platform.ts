@@ -22,7 +22,8 @@ export function telemetry(req: Request, res: Response, next: NextFunction) {
     const seconds = Number(process.hrtime.bigint() - start) / 1e9;
     rate.inc({ method: req.method, route, status: String(res.statusCode) });
     duration.observe({ method: req.method, route }, seconds);
-    console.log(JSON.stringify({ request_id: requestId, method: req.method, route, status: res.statusCode, duration_ms: Math.round(seconds * 1000) }));
+    const logLine = JSON.stringify({ event: 'backend_http_request', request_id: requestId, method: req.method, route, status: res.statusCode, duration_ms: Math.round(seconds * 1000) });
+    console.log(logLine);
   });
   next();
 }

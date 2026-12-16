@@ -2,7 +2,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-
+#python -m unittest discover -s ai-service -p "test_aspects.py" -v
+#(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& c:\Users\ADMIN\Desktop\spe-extension\ai-service\.venv\Scripts\Activate.ps1)
 from aspects import ASPECTS, AspectBaseline, features, summarize_aspects, vectorize
 
 

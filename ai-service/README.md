@@ -2,6 +2,41 @@
 
 Cài đặt để sử dụng extension theo [README chính](../README.md). Lệnh `ai-service/setup.ps1` tải bộ checkpoint đã phát hành, cài chatbot Ollama và kiểm tra model. Tài liệu bên dưới ghi lại quy trình huấn luyện và xuất bản checkpoint khi phát triển model.
 
+## Theo dõi metric
+
+AI service xuất Prometheus metrics tại `/metrics` trong mạng Docker Compose. Prometheus scrape service này cùng backend; sau khi cập nhật image/cấu hình, chạy `docker compose up -d --build ai-service prometheus`. Kiểm tra target `ai-service` ở `http://localhost:9090/targets`.
+
+Để xem thời gian của từng request, chạy `docker compose logs -f ai-service`. Mỗi request tạo một dòng JSON `ai_http_request` với `request_id`, `route`, `status` và `duration_ms`; `/metrics` scrape không được ghi thành request.
+
+Để xem log container trong Grafana, Alloy đọc stdout/stderr của các container `ai-service` và `backend` rồi chuyển log sang Loki; Grafana tự nhận datasource Loki. Sau khi khởi động bằng `docker compose up -d ai-service backend loki alloy grafana`, mở **Explore** ở `http://localhost:3000`, chọn datasource **Loki** và chạy:
+
+```logql
+{service="ai-service"} | json | event="ai_http_request"
+```
+
+Mở một dòng log để xem `route`, `status`, `request_id` và `duration_ms`; log khởi động và lỗi trong stdout/stderr cũng được thu thập. Alloy chỉ theo dõi hai container backend và AI service. Loki lưu log vào volume `loki_data`.
+
+Log request backend cũng được gửi vào Loki. Trong Grafana, dùng truy vấn này để xem riêng backend:
+
+```logql
+{service="backend"} | json | event="backend_http_request"
+```
+
+- `ai_http_requests_total`: số request, phân theo method, route và HTTP status.
+- `ai_http_request_duration_seconds`: histogram thời gian xử lý request.
+- `ai_reviews_processed_total`: tổng số review được phân tích thành công.
+- Các metric `process_*`, `python_*`: tài nguyên tiến trình và runtime Python do Prometheus client cung cấp.
+
+Ví dụ truy vấn trong Prometheus hoặc panel Grafana:
+
+```promql
+sum by (route, status) (rate(ai_http_requests_total[5m]))
+```
+
+```promql
+histogram_quantile(0.95, sum by (le, route) (rate(ai_http_request_duration_seconds_bucket[5m])))
+```
+
 ## Dữ liệu huấn luyện
 
 Nguồn dữ liệu huấn luyện cảm xúc là `data/clean/shopee.jsonl`. Tạo/cập nhật file này từ các JSON mà collector lưu trong `received/`:

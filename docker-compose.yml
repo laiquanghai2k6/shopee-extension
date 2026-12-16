@@ -22,6 +22,7 @@ services:
       retries: 20
   ai-service:
     build: ./ai-service
+    ports: ["127.0.0.1:9000:9000"]
     environment:
       MODEL_DIR: /models/sentiment
       ASPECT_MODEL: ${ASPECT_MODEL:-transformer}
@@ -96,7 +97,26 @@ services:
   grafana:
     image: grafana/grafana:11.6.0
     ports: ["127.0.0.1:3000:3000"]
-    depends_on: [prometheus]
+    volumes:
+      - ./observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on: [prometheus, loki]
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./observability/alloy-config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - alloy_data:/var/lib/alloy/data
+    depends_on: [loki]
+  loki:
+    image: grafana/loki:3.7.0
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./observability/loki-config.yaml:/etc/loki/config.yaml:ro
+      - loki_data:/loki
+    ports: ["127.0.0.1:3100:3100"]
 volumes:
   postgres_data:
   redis_data:
+  loki_data:
+  alloy_data:

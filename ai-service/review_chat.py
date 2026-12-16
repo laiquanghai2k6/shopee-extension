@@ -631,7 +631,7 @@ class ReviewChat:
         if generated is None:
             message = f"AI chưa tạo được câu trả lời tổng hợp. Đây là các review liên quan để bạn đối chiếu: {citations}."
         else:
-            message = f"AI chưa tìm thấy nhận định đủ bằng chứng trong các review đã truy xuất. Đây là các review liên quan để bạn đối chiếu: {citations}."
+            message = f"AI chưa rút ra được câu trả lời đủ bằng chứng từ các review đã truy xuất. Đây là các review liên quan để bạn đối chiếu: {citations}."
         if count_question:
             message += " Chưa có thống kê trên toàn mẫu cho số liệu bạn hỏi."
         return {"answer": message,
