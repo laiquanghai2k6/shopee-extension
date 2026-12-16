@@ -6,3 +6,7 @@ scrape_configs:
     static_configs:
       - targets: ['backend:8000']
     metrics_path: /metrics
+  - job_name: ai-service
+    static_configs:
+      - targets: ['ai-service:9000']
+    metrics_path: /metrics

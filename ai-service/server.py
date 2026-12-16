@@ -3,12 +3,16 @@ import hmac
 import json
 import logging
 import os
+import re
 import threading
+import time
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import torch
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from starlette.concurrency import run_in_threadpool
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 from aspects import AspectBaseline, summarize_aspects
@@ -31,6 +35,13 @@ MAX_BODY_BYTES = 72_000_000
 MAX_CHAT_BYTES = 40_000_000
 inference_lock = threading.Lock()
 logger = logging.getLogger(__name__)
+request_logger = logging.getLogger("ai_service.requests")
+request_logger.setLevel(logging.INFO)
+request_logger.propagate = False
+if not request_logger.handlers:
+    request_handler = logging.StreamHandler()
+    request_handler.setFormatter(logging.Formatter("%(message)s"))
+    request_logger.addHandler(request_handler)
 
 
 def load_model():
@@ -197,6 +208,51 @@ async def lifespan(application):
 
 
 app = FastAPI(lifespan=lifespan)
+http_requests = Counter(
+    "ai_http_requests_total", "HTTP requests handled by the AI service", ["method", "route", "status"],
+)
+http_request_duration = Histogram(
+    "ai_http_request_duration_seconds", "HTTP request duration in seconds", ["method", "route"],
+    buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300),
+)
+reviews_processed = Counter(
+    "ai_reviews_processed_total", "Reviews successfully processed by the analyse endpoint",
+)
+
+
+@app.middleware("http")
+async def record_http_metrics(request: Request, call_next):
+    if request.url.path == "/metrics":
+        return await call_next(request)
+    start = time.perf_counter()
+    status = 500
+    supplied_request_id = request.headers.get("x-request-id", "")
+    request_id = supplied_request_id if re.fullmatch(r"[A-Za-z0-9-]{1,64}", supplied_request_id) else uuid.uuid4().hex
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-Id"] = request_id
+        return response
+    finally:
+        route = request.scope.get("route")
+        route_name = getattr(route, "path", "unmatched")
+        duration = time.perf_counter() - start
+        http_requests.labels(request.method, route_name, str(status)).inc()
+        http_request_duration.labels(request.method, route_name).observe(duration)
+        log_line = json.dumps({
+            "event": "ai_http_request",
+            "request_id": request_id,
+            "method": request.method,
+            "route": route_name,
+            "status": status,
+            "duration_ms": round(duration * 1000, 3),
+        })
+        request_logger.info(log_line)
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 async def request_data(request, limit):
@@ -246,6 +302,7 @@ async def analyse_endpoint(request: Request):
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     await run_in_threadpool(state.chat.prepare, result["chat_corpus"])
+    reviews_processed.inc(result["total"])
     return result
 
 
