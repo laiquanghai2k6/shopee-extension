@@ -1,5 +1,6 @@
 import { ANALYSIS_REVIEW_LIMIT, type ChatAnswer, type ExtensionMessage, type Review } from './messages';
 import { normalize } from './normalize';
+import { contractFetch, type ApiResponses } from './api-contract';
 import { CHAT_HISTORY_LIMIT, FOLLOW_UP, chatHistoryKey, tokenValid, type ChatTurn } from './popup-storage';
 const BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -10,8 +11,7 @@ type PopupContext = { itemId: string; analysisId: string; expiresAt: number };
 async function api(path: string, method: string, body?: unknown, idempotencyKey?: string, signal?: AbortSignal) {
   const { jwt } = await chrome.storage.local.get('jwt');
   if (!jwt && !path.startsWith('/auth/')) throw Error('Vui lòng đăng nhập trong tiện ích trước khi sử dụng.');
-  const response = await fetch(`${BASE}/api/v1${path}`, { method, signal, headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
-  const data = await response.json();
+  const { response, data } = await contractFetch(`${BASE}/api/v1${path}`, path, { method, signal, headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   if (!response.ok) { if (response.status === 401 && !path.startsWith('/auth/')) await chrome.storage.local.remove(['jwt', 'email', 'authMode', 'sentCount', 'lastItemId', 'analysisId', 'analysisByItem', 'reviewSetByItem', 'popupContext']); const error = Error(data.detail ?? `HTTP ${response.status}`) as Error & { status: number; retryAfter: number }; error.status = response.status; error.retryAfter = Number(response.headers.get('Retry-After')) || 0; throw error; }
   return data;
 }
@@ -27,7 +27,7 @@ async function saveAccount(data: { access_token: string; user: { email: string }
 async function sendBatch(batch: Review[]) {
   const key = crypto.randomUUID();
   for (let attempt = 0; attempt < 4; attempt++) {
-    try { return await api('/reviews/ingest', 'POST', { reviews: batch }, key) as { accepted: number; duplicated: number }; }
+    try { return await api('/reviews/ingest', 'POST', { reviews: batch }, key) as ApiResponses['ingest']; }
     catch (err) {
       const e = err as Error & { status?: number; retryAfter?: number };
       if (attempt === 3 || (e.status && e.status !== 429 && e.status < 500)) throw err;
@@ -64,7 +64,7 @@ async function handle(msg: ExtensionMessage, sender: chrome.runtime.MessageSende
     const requestId = msg.requestId ?? crypto.randomUUID();
     await chrome.storage.local.set({ activeAnalysisRequest: { id: requestId, itemId: msg.itemid } });
     try {
-      const data = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST', input, requestId) as { id: string };
+      const data = await api(`/products/${encodeURIComponent(msg.itemid)}/analyses`, 'POST', input, requestId) as ApiResponses['createAnalysis'];
       const state = await chrome.storage.local.get(['analysisByItem', 'reviewSetByItem', 'activeAnalysisRequest']);
       const analyses = { ...((state.analysisByItem as ProductAnalysisMap | undefined) ?? {}) };
       const reviewSets = { ...((state.reviewSetByItem as Record<string, unknown> | undefined) ?? {}) };

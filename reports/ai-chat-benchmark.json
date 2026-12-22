@@ -1,0 +1,28 @@
+{
+  "chat_latency": {
+    "cases": [
+      {
+        "case_id": "chat-0001",
+        "seconds": 0.027704643998731626,
+        "mode": "insufficient",
+        "retrieval": "none",
+        "evidence_count": 0
+      },
+      {
+        "case_id": "chat-0002",
+        "seconds": 0.0034479179994377773,
+        "mode": "insufficient",
+        "retrieval": "none",
+        "evidence_count": 0
+      },
+      {
+        "case_id": "chat-0004",
+        "seconds": 0.29984387600052287,
+        "mode": "extractive",
+        "retrieval": "lexical",
+        "evidence_count": 1
+      }
+    ],
+    "quality_scored": false
+  }
+}

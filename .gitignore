@@ -26,3 +26,6 @@ ai-service/models/
 tests/performance/results/*.json
 
 .coverage
+backend/pacts/
+.pact/
+backend/.contract-venv/

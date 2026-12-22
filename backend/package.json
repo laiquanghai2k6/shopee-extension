@@ -12,9 +12,16 @@
     "db:migrate": "tsx src/migrate.ts",
     "db:seed": "tsx src/seed.ts",
     "lint": "tsc --noEmit",
+    "lint:openapi": "spectral lint ../docs/openapi.yaml --ruleset ../.spectral.yaml --fail-severity warn",
+    "validate:openapi": "node scripts/validate-openapi.cjs",
+    "test:contract": "vitest run test/openapi.contract.test.ts test/pact.consumer.test.ts",
+    "verify:pact": "tsx test/contracts/verify-ai.ts",
+    "test:extension-pact": "vitest run test/extension.pact.test.ts",
+    "verify:extension-pact": "node scripts/verify-extension-pact.cjs",
+    "hooks:install": "node scripts/install-hooks.cjs",
     "test": "vitest run",
-    "test:unit": "vitest run test/core.test.ts src/analysis-chat.spec.ts test/unit.platform.test.ts test/unit.worker-app.test.ts test/unit.extension.test.ts test/recommendation-profile.test.ts",
-    "test:integration": "vitest run test/analysis-chat.test.ts test/integration.api-flows.test.ts",
+    "test:unit": "vitest run test/core.test.ts src/analysis-chat.spec.ts test/unit.platform.test.ts test/unit.worker-app.test.ts test/unit.extension.test.ts test/recommendation-profile.test.ts test/reviews.behavior.test.ts",
+    "test:integration": "vitest run test/analysis-chat.test.ts test/integration.api-flows.test.ts test/system.http.test.ts test/reviews.postgres.test.ts",
     "test:system": "vitest run test/api.e2e.test.ts",
     "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=src/**/*.ts --coverage.exclude=src/**/*.spec.ts --coverage.exclude=src/main.ts --coverage.exclude=src/migrate.ts --coverage.exclude=src/seed.ts test/core.test.ts src/analysis-chat.spec.ts test/unit.platform.test.ts test/unit.worker-app.test.ts test/unit.extension.test.ts test/recommendation-profile.test.ts test/analysis-chat.test.ts test/integration.api-flows.test.ts"
   },
@@ -38,6 +45,9 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "@pact-foundation/pact": "^17.1.6",
+    "@stoplight/spectral-cli": "^6.17.1",
     "@types/bcryptjs": "^2.4.0",
     "@types/express": "^5.0.0",
     "@types/jsonwebtoken": "^9.0.0",
@@ -45,10 +55,13 @@
     "@types/pg": "^8.0.0",
     "@types/supertest": "^6.0.0",
     "@vitest/coverage-v8": "^3.2.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "drizzle-kit": "^0.31.0",
     "supertest": "^7.0.0",
     "tsx": "^4.0.0",
     "typescript": "^5.9.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "yaml": "^2.9.1"
   }
 }

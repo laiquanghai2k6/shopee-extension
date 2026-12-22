@@ -2,6 +2,8 @@ openapi: 3.0.3
 info:
   title: Shopee Review Analyzer API
   version: '1.0.0'
+  contact:
+    name: Shopee Review Analyzer maintainers
   description: |
     API contract cho hệ thống **Shopee Review Analyzer** (Chrome Extension MV3 → NestJS API → PostgreSQL + Redis/BullMQ).
 
@@ -346,10 +348,47 @@ paths:
         '422':
           $ref: '#/components/responses/UnprocessableContent'
 
+  /api/v1/products/{itemId}/recommendation-profile:
+    get:
+      tags: [products]
+      summary: Lấy hồ sơ gợi ý sản phẩm đã lưu
+      description: Trả hồ sơ còn phù hợp với số lượng review hiện tại.
+      operationId: getRecommendationProfile
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+        - name: rating_count
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: sample_count
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 300 }
+      responses:
+        '200':
+          description: Hồ sơ đã lưu hoặc trạng thái chưa có hồ sơ phù hợp
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [profile, cached]
+                properties:
+                  profile: { type: object, nullable: true, additionalProperties: true }
+                  cached: { type: boolean }
+                  embedding:
+                    type: array
+                    nullable: true
+                    items: { type: number }
+                  sampled_count: { type: integer, minimum: 0 }
+                  source_review_count: { type: integer, minimum: 0, nullable: true }
+                  generated_at: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/UnprocessableContent' }
+
   /api/v1/analyses/{id}/chat:
     post:
       tags: [analyses]
       summary: Hỏi đáp trên mẫu review đã phân tích
+      description: Trả lời câu hỏi dựa trên mẫu review của lần phân tích.
       operationId: askAnalysis
       security:
         - BearerAuth: []
@@ -378,8 +417,17 @@ paths:
                 required: [answer, evidence, mode, retrieval]
                 properties:
                   answer: { type: string }
-                  mode: { type: string, enum: [llm, extractive, statistics, insufficient] }
-                  retrieval: { type: string, enum: [hybrid, lexical, none] }
+                  mode: { type: string, enum: [llm, extractive, statistics, insufficient, product] }
+                  retrieval: { type: string, enum: [hybrid, lexical, analysis_flag, none] }
+                  product_evidence:
+                    type: array
+                    maxItems: 3
+                    items:
+                      type: object
+                      required: [id, text]
+                      properties:
+                        id: { type: string }
+                        text: { type: string }
                   evidence:
                     type: array
                     maxItems: 4
@@ -402,6 +450,7 @@ paths:
     get:
       tags: [system]
       summary: Liveness probe
+      description: Cho biết tiến trình API còn hoạt động.
       operationId: getLiveness
       responses:
         '200':
@@ -410,8 +459,10 @@ paths:
             application/json:
               schema:
                 type: object
+                additionalProperties: false
+                required: [status]
                 properties:
-                  status: { type: string, example: ok }
+                  status: { type: string, enum: [ok], example: ok }
 
   /readyz:
     get:
@@ -426,8 +477,10 @@ paths:
             application/json:
               schema:
                 type: object
+                additionalProperties: false
+                required: [status]
                 properties:
-                  status: { type: string, example: ok }
+                  status: { type: string, enum: [ok], example: ok }
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -435,6 +488,7 @@ paths:
     get:
       tags: [system]
       summary: Prometheus metrics (RED & Node.js runtime)
+      description: Xuất số liệu HTTP và runtime cho Prometheus.
       operationId: getMetrics
       responses:
         '200':
@@ -574,6 +628,7 @@ components:
 
     IngestReviewsResponse:
       type: object
+      additionalProperties: false
       required: [accepted, duplicated]
       properties:
         accepted: { type: integer, minimum: 0, example: 1 }
@@ -581,6 +636,7 @@ components:
 
     ReviewItem:
       type: object
+      additionalProperties: false
       description: Các trường trả về có thể thu gọn theo tham số `fields`
       properties:
         rating_id: { type: string, example: '987654321' }
@@ -594,6 +650,7 @@ components:
 
     ReviewListResponse:
       type: object
+      additionalProperties: false
       required: [data, next_cursor]
       properties:
         data:

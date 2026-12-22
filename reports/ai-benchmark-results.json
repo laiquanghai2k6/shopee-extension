@@ -1,0 +1,530 @@
+{
+  "method": "CPU local models; live HTTP latency, one warm-up per batch size",
+  "latency": {
+    "health": {
+      "status": "ok",
+      "models": {
+        "sentiment": true,
+        "aspect": "AspectTransformer",
+        "review_risk": true,
+        "relevance": true,
+        "embedding": true,
+        "ollama_model": "shopee-review-qwen"
+      }
+    },
+    "analyse": {
+      "1": {
+        "seconds": [
+          0.08808665799733717,
+          0.07580251400213456,
+          0.08500809600081993,
+          0.0711577820002276,
+          0.07054279599833535
+        ],
+        "median_seconds": 0.07580251400213456,
+        "p95_seconds_nearest_rank": 0.08808665799733717,
+        "reviews_per_second_at_median": 13.192174602175339
+      },
+      "8": {
+        "seconds": [
+          0.8383535059983842,
+          0.7483366560009017,
+          0.7182235269974626,
+          1.0058636670000851,
+          0.7963069139987056
+        ],
+        "median_seconds": 0.7963069139987056,
+        "p95_seconds_nearest_rank": 1.0058636670000851,
+        "reviews_per_second_at_median": 10.046377670925263
+      },
+      "32": {
+        "seconds": [
+          4.56111065100049,
+          4.114406026001234,
+          4.022656414999801,
+          4.443687304003106,
+          4.011807463997684
+        ],
+        "median_seconds": 4.114406026001234,
+        "p95_seconds_nearest_rank": 4.56111065100049,
+        "reviews_per_second_at_median": 7.777550343299639
+      },
+      "128": {
+        "seconds": [
+          16.4954167720025,
+          17.843587138999283,
+          15.864889704000234,
+          16.61322077300065,
+          16.21731612700023
+        ],
+        "median_seconds": 16.4954167720025,
+        "p95_seconds_nearest_rank": 17.843587138999283,
+        "reviews_per_second_at_median": 7.759731188923524
+      }
+    }
+  },
+  "quality": {
+    "sentiment_raw": {
+      "count": 300,
+      "accuracy": 0.69,
+      "macro_f1": 0.6812920486950237,
+      "labels": {
+        "negative": {
+          "support": 191,
+          "precision": 0.9826086956521739,
+          "recall": 0.5916230366492147,
+          "f1": 0.738562091503268
+        },
+        "neutral": {
+          "support": 46,
+          "precision": 0.32432432432432434,
+          "recall": 0.782608695652174,
+          "f1": 0.4585987261146497
+        },
+        "positive": {
+          "support": 63,
+          "precision": 0.7837837837837838,
+          "recall": 0.9206349206349206,
+          "f1": 0.8467153284671532
+        }
+      },
+      "confusion_matrix": [
+        [
+          113,
+          70,
+          8
+        ],
+        [
+          2,
+          36,
+          8
+        ],
+        [
+          0,
+          5,
+          58
+        ]
+      ],
+      "label_order": [
+        "negative",
+        "neutral",
+        "positive"
+      ]
+    },
+    "aspects": {
+      "price": {
+        "count": 300,
+        "accuracy": 0.89,
+        "macro_f1": 0.25504637206764863,
+        "labels": {
+          "negative": {
+            "support": 5,
+            "precision": 0,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "neutral": {
+            "support": 5,
+            "precision": 0,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positive": {
+            "support": 24,
+            "precision": 0.5,
+            "recall": 0.041666666666666664,
+            "f1": 0.07692307692307693
+          },
+          "not_mentioned": {
+            "support": 266,
+            "precision": 0.8926174496644296,
+            "recall": 1.0,
+            "f1": 0.9432624113475176
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            1,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            1,
+            23
+          ],
+          [
+            0,
+            0,
+            0,
+            266
+          ]
+        ],
+        "label_order": [
+          "negative",
+          "neutral",
+          "positive",
+          "not_mentioned"
+        ],
+        "mention_f1": 0.1111111111111111,
+        "sentiment_macro_f1": 0.025641025641025644
+      },
+      "quality": {
+        "count": 300,
+        "accuracy": 0.6666666666666666,
+        "macro_f1": 0.6094956610629007,
+        "labels": {
+          "negative": {
+            "support": 119,
+            "precision": 0.7050359712230215,
+            "recall": 0.8235294117647058,
+            "f1": 0.7596899224806202
+          },
+          "neutral": {
+            "support": 27,
+            "precision": 0.23529411764705882,
+            "recall": 0.4444444444444444,
+            "f1": 0.30769230769230765
+          },
+          "positive": {
+            "support": 68,
+            "precision": 0.8275862068965517,
+            "recall": 0.7058823529411765,
+            "f1": 0.7619047619047619
+          },
+          "not_mentioned": {
+            "support": 86,
+            "precision": 0.8076923076923077,
+            "recall": 0.4883720930232558,
+            "f1": 0.608695652173913
+          }
+        },
+        "confusion_matrix": [
+          [
+            98,
+            16,
+            0,
+            5
+          ],
+          [
+            9,
+            12,
+            2,
+            4
+          ],
+          [
+            3,
+            16,
+            48,
+            1
+          ],
+          [
+            29,
+            7,
+            8,
+            42
+          ]
+        ],
+        "label_order": [
+          "negative",
+          "neutral",
+          "positive",
+          "not_mentioned"
+        ],
+        "mention_f1": 0.8831168831168831,
+        "sentiment_macro_f1": 0.6097623306925632
+      },
+      "delivery": {
+        "count": 300,
+        "accuracy": 0.8666666666666667,
+        "macro_f1": 0.46014350128829085,
+        "labels": {
+          "negative": {
+            "support": 14,
+            "precision": 0.42857142857142855,
+            "recall": 0.21428571428571427,
+            "f1": 0.2857142857142857
+          },
+          "neutral": {
+            "support": 0,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "positive": {
+            "support": 32,
+            "precision": 0.5208333333333334,
+            "recall": 0.78125,
+            "f1": 0.625
+          },
+          "not_mentioned": {
+            "support": 254,
+            "precision": 0.9469387755102041,
+            "recall": 0.9133858267716536,
+            "f1": 0.9298597194388778
+          }
+        },
+        "confusion_matrix": [
+          [
+            3,
+            0,
+            3,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            25,
+            5
+          ],
+          [
+            2,
+            0,
+            20,
+            232
+          ]
+        ],
+        "label_order": [
+          "negative",
+          "neutral",
+          "positive",
+          "not_mentioned"
+        ],
+        "mention_f1": 0.6534653465346535,
+        "sentiment_macro_f1": 0.45535714285714285
+      },
+      "packaging": {
+        "count": 300,
+        "accuracy": 0.8666666666666667,
+        "macro_f1": 0.37703634085213034,
+        "labels": {
+          "negative": {
+            "support": 20,
+            "precision": 0,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "neutral": {
+            "support": 0,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "positive": {
+            "support": 25,
+            "precision": 0.6086956521739131,
+            "recall": 0.56,
+            "f1": 0.5833333333333334
+          },
+          "not_mentioned": {
+            "support": 255,
+            "precision": 0.8880866425992779,
+            "recall": 0.9647058823529412,
+            "f1": 0.924812030075188
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            0,
+            20
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            14,
+            11
+          ],
+          [
+            0,
+            0,
+            9,
+            246
+          ]
+        ],
+        "label_order": [
+          "negative",
+          "neutral",
+          "positive",
+          "not_mentioned"
+        ],
+        "mention_f1": 0.4117647058823529,
+        "sentiment_macro_f1": 0.2916666666666667
+      },
+      "shop": {
+        "count": 300,
+        "accuracy": 0.7633333333333333,
+        "macro_f1": 0.47421410847217305,
+        "labels": {
+          "negative": {
+            "support": 82,
+            "precision": 0.8604651162790697,
+            "recall": 0.45121951219512196,
+            "f1": 0.592
+          },
+          "neutral": {
+            "support": 2,
+            "precision": 0,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positive": {
+            "support": 16,
+            "precision": 0.391304347826087,
+            "recall": 0.5625,
+            "f1": 0.46153846153846156
+          },
+          "not_mentioned": {
+            "support": 200,
+            "precision": 0.782051282051282,
+            "recall": 0.915,
+            "f1": 0.8433179723502305
+          }
+        },
+        "confusion_matrix": [
+          [
+            37,
+            0,
+            1,
+            44
+          ],
+          [
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            0,
+            9,
+            6
+          ],
+          [
+            4,
+            0,
+            13,
+            183
+          ]
+        ],
+        "label_order": [
+          "negative",
+          "neutral",
+          "positive",
+          "not_mentioned"
+        ],
+        "mention_f1": 0.5903614457831325,
+        "sentiment_macro_f1": 0.35117948717948716
+      }
+    },
+    "relevance": {
+      "count": 780,
+      "accuracy": 0.8871794871794871,
+      "macro_f1": 0.8491414506362577,
+      "labels": {
+        "relevant": {
+          "support": 496,
+          "precision": 0.9241516966067864,
+          "recall": 0.9334677419354839,
+          "f1": 0.9287863590772317
+        },
+        "generic": {
+          "support": 125,
+          "precision": 0.7804878048780488,
+          "recall": 0.768,
+          "f1": 0.7741935483870969
+        },
+        "off_topic": {
+          "support": 159,
+          "precision": 0.8525641025641025,
+          "recall": 0.8364779874213837,
+          "f1": 0.8444444444444444
+        }
+      },
+      "confusion_matrix": [
+        [
+          463,
+          19,
+          14
+        ],
+        [
+          20,
+          96,
+          9
+        ],
+        [
+          18,
+          8,
+          133
+        ]
+      ],
+      "label_order": [
+        "relevant",
+        "generic",
+        "off_topic"
+      ]
+    },
+    "review_risk_sample_context": {
+      "count": 207,
+      "accuracy": 0.9758454106280193,
+      "macro_f1": 0.9720821082728671,
+      "labels": {
+        "no_clear_signal": {
+          "support": 139,
+          "precision": 0.9652777777777778,
+          "recall": 1.0,
+          "f1": 0.9823321554770319
+        },
+        "suspicious": {
+          "support": 68,
+          "precision": 1.0,
+          "recall": 0.9264705882352942,
+          "f1": 0.9618320610687023
+        }
+      },
+      "confusion_matrix": [
+        [
+          139,
+          0
+        ],
+        [
+          5,
+          63
+        ]
+      ],
+      "label_order": [
+        "no_clear_signal",
+        "suspicious"
+      ],
+      "uncertain_excluded": 43
+    },
+    "chat_annotation": {
+      "cases": 91,
+      "statuses": {
+        "unlabelled": 91
+      },
+      "quality_scored": false
+    }
+  }
+}

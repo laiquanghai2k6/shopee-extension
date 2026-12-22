@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "daecf8d1-2000-4f74-929f-9b7c03645ff1",
     "name": "Shopee Review Analyzer - API Tests",
-    "description": "Chạy folder 00 rồi 01 theo thứ tự. Folder 02, 03 và 04 là kiểm tra phụ trợ. Không lưu mật khẩu/token thật vào file khi chia sẻ.",
+    "description": "Chạy 01 trước. Folder 08–09 kiểm tra biên chức năng và phân trang.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -915,96 +915,86 @@
       "description": "Chạy sau luồng chính. Folder này đăng ký tài khoản thứ hai trước khi kiểm tra 403."
     },
     {
-      "name": "04 - Tùy chọn / cần cấu hình",
+      "name": "05 - Phân trang và hỏi đáp",
+      "description": "Chạy sau folder 01. Bước đầu chờ job hoàn tất tối đa 60 lần, cách nhau 3 giây trong Collection Runner. Nếu gửi thủ công, gọi lại đến done trước khi tiếp tục.",
       "item": [
         {
-          "name": "Google OAuth (access token thật)",
+          "name": "1. Chờ kết quả phân tích",
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/auth/google",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "auth",
-                "google"
-              ]
-            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analyses/{{analysis_id}}",
             "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\"access_token\":\"{{google_access_token}}\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
                 }
-              }
-            },
-            "description": "Đặt GOOGLE_CLIENT_ID cho backend và google_access_token thật trong Postman. Không chạy nếu chưa cấu hình."
+              ]
+            }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get(\"poll_count\") === undefined) pm.collectionVariables.set(\"poll_count\", 0);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Google OAuth thành công\", () => pm.response.to.have.status(200));",
-                  "if(pm.response.code===200) pm.collectionVariables.set(\"access_token\",pm.response.json().access_token);"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Trạng thái hợp lệ\", () => { pm.expect(b.status).to.be.oneOf([\"queued\",\"running\",\"done\"]); });",
+                  "if (pm.response.code === 200 && [\"queued\",\"running\"].includes(b.status)) {",
+                  "  const n = Number(pm.collectionVariables.get(\"poll_count\") || 0) + 1;",
+                  "  pm.collectionVariables.set(\"poll_count\", n);",
+                  "  if (n < 60) { setTimeout(() => pm.execution.setNextRequest(pm.info.requestId), 3000); }",
+                  "  else { pm.test(\"Job hoàn tất trong thời gian chờ\", () => { throw Error(\"Hết thời gian chờ\"); }); pm.execution.setNextRequest(null); }",
+                  "} else if (pm.response.code !== 200 || b.status !== \"done\") { pm.execution.setNextRequest(null); }",
+                  "if (b.status === \"done\") { pm.collectionVariables.unset(\"poll_count\"); pm.test(\"Có dữ liệu chat\", () => pm.expect(b.chat_available).to.eql(true)); }"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Collector archive JSON gốc (ghi file local)",
+          "name": "2. Hỏi đáp thống kê",
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "Origin",
-                "value": "chrome-extension://{{collector_extension_id}}"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/reviews/archive",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "reviews",
-                "archive"
-              ]
-            },
+            "url": "{{base_url}}/api/v1/analyses/{{analysis_id}}/chat",
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"shopid\":\"{{shop_id}}\",\"itemid\":\"{{item_id}}\",\"star\":5,\"ratings\":[{\"shopid\":\"{{shop_id}}\",\"itemid\":\"{{item_id}}\",\"cmtid\":\"{{rating_id}}\",\"rating_star\":5,\"comment\":\"Postman collector sample\"}]}",
+              "raw": "{\"question\":\"Tổng quan cảm xúc trong báo cáo?\"}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
-            "description": "Chỉ chạy local khi COLLECTOR_EXTENSION_ID đã đặt. Origin là header thử nghiệm; gọi request này sẽ tạo file trong received/."
+            }
           },
           "event": [
             {
@@ -1012,15 +1002,2844 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-                  "pm.test(\"Đã lưu file\", () => pm.expect(pm.response.json().saved).to.eql(1));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Câu trả lời đúng cấu trúc\", () => { pm.expect(b.answer).to.be.a(\"string\").and.not.empty; pm.expect(b.answer.length).to.be.at.most(2500); pm.expect(b.evidence).to.be.an(\"array\"); pm.expect(b.evidence.length).to.be.at.most(4); pm.expect(b.mode).to.be.oneOf([\"llm\",\"extractive\",\"statistics\",\"insufficient\",\"product\"]); pm.expect(b.retrieval).to.be.oneOf([\"hybrid\",\"lexical\",\"analysis_flag\",\"none\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Hỏi tiếp với câu trước",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/analyses/{{analysis_id}}/chat",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"Có bao nhiêu?\",\"previous_question\":\"Tổng quan cảm xúc trong báo cáo?\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Có câu trả lời và trích dẫn\", () => { pm.expect(b.answer).to.be.a(\"string\").and.not.empty; pm.expect(b.evidence).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Profile đã tạo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/recommendation-profile?sample_count=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Luồng 01 tạo một review. Profile chỉ có sau khi worker hoàn tất."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Có profile trong cache\", () => { pm.expect(b.cached).to.eql(true); pm.expect(b.profile).to.be.an(\"object\"); pm.expect(b.profile.version).to.eql(1); pm.expect(b.sampled_count).to.eql(1); pm.expect(b.generated_at).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Đổi số lượng mẫu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/recommendation-profile?sample_count=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Cache hết hiệu lực khi đổi mẫu\", () => { pm.expect(b.cached).to.eql(false); pm.expect(b.profile).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Thêm review để phân trang",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{extra_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item = pm.collectionVariables.get(\"item_id\"); const shop = pm.collectionVariables.get(\"shop_id\");",
+                  "const prefix = String(Date.now()) + String(Math.floor(Math.random()*1000));",
+                  "const rows = [1,2,3].map((star,i) => ({shop_id:shop,item_id:item,rating_id:prefix+String(i),rating_star:star,comment:[\"Hàng chưa đạt mong đợi\",\"Sản phẩm bình thường\",\"Đóng gói tốt\"][i],author_username:\"postman\",ctime:Math.floor(Date.now()/1000)-i,has_media:i===2,like_count:i,variation:null}));",
+                  "pm.collectionVariables.set(\"extra_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Đã lưu ba review mới\", () => { pm.expect(b.accepted).to.eql(3); pm.expect(b.duplicated).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Trang đầu, chỉ trường chọn",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?limit=1&sort=newest&fields=rating_id,rating_star",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Có trang kế tiếp và ETag\", () => { pm.expect(b.data).to.be.an(\"array\").with.lengthOf(1); pm.expect(Object.keys(b.data[0]).sort()).to.eql([\"rating_id\",\"rating_star\"]); pm.expect(b.next_cursor).to.be.a(\"string\"); pm.expect(pm.response.headers.get(\"ETag\")).to.be.a(\"string\"); });",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"page_cursor\", b.next_cursor);",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"page_etag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Trang tiếp theo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?limit=1&sort=newest&fields=rating_id,rating_star&cursor={{page_cursor}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Trang tiếp có một review\", () => { pm.expect(b.data).to.be.an(\"array\").with.lengthOf(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Lọc sao và ảnh",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?rating_star=3&has_media=true&sort=oldest",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Đúng bộ lọc\", () => { pm.expect(b.data).to.be.an(\"array\").with.lengthOf(1); b.data.forEach(r => { pm.expect(r.rating_star).to.eql(3); pm.expect(r.has_media).to.eql(true); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. ETag trang đầu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "If-None-Match",
+                "value": "{{page_etag}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?limit=1&sort=newest&fields=rating_id,rating_star",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 304\", () => pm.response.to.have.status(304));"
                 ]
               }
             }
           ]
         }
-      ],
-      "description": "Không chạy cả folder trong Collection Runner nếu chưa có Google token và collector_extension_id."
+      ]
+    },
+    {
+      "name": "06 - Biên dữ liệu chức năng",
+      "description": "Chạy sau 01 và 05. Các lỗi dữ liệu dự kiến trả Problem Details.",
+      "item": [
+        {
+          "name": "Giới hạn bằng 0",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?limit=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giới hạn vượt 100",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?limit=101",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sao ngoài khoảng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?rating_star=6",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sai thứ tự",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?sort=random",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trường lặp",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?fields=rating_id,rating_id",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cursor sai định dạng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/reviews?cursor=invalid",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Question rỗng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/analyses/{{analysis_id}}/chat",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Question quá dài",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/analyses/{{analysis_id}}/chat",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Previous question rỗng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/analyses/{{analysis_id}}/chat",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"Tổng quan?\",\"previous_question\":\"\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batch rỗng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reviews\":[]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analysis thiếu mẫu khi có requested_total",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/analyses",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"requested_total\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sample count vượt 300",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/recommendation-profile?sample_count=301",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rating count âm",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/recommendation-profile?rating_count=-1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sao review ngoài khoảng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{boundary_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b=JSON.parse(pm.collectionVariables.get(\"ingest_body\")); const r=b.reviews[0];",
+                  "r.rating_star=0; pm.collectionVariables.set(\"boundary_body\",JSON.stringify(b));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Số lượt thích âm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{boundary_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b=JSON.parse(pm.collectionVariables.get(\"ingest_body\")); const r=b.reviews[0];",
+                  "r.like_count=-1; pm.collectionVariables.set(\"boundary_body\",JSON.stringify(b));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thời gian không hợp lệ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{boundary_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b=JSON.parse(pm.collectionVariables.get(\"ingest_body\")); const r=b.reviews[0];",
+                  "r.ctime=0; pm.collectionVariables.set(\"boundary_body\",JSON.stringify(b));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nội dung quá dài",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{boundary_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b=JSON.parse(pm.collectionVariables.get(\"ingest_body\")); const r=b.reviews[0];",
+                  "r.comment=\"a\".repeat(5001); pm.collectionVariables.set(\"boundary_body\",JSON.stringify(b));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batch khác sản phẩm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{boundary_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b=JSON.parse(pm.collectionVariables.get(\"ingest_body\")); const r=b.reviews[0];",
+                  "b.reviews.push({...r,item_id:\"999999\"}); pm.collectionVariables.set(\"boundary_body\",JSON.stringify(b));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thông tin sản phẩm có khoảng giá sai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/analyses",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"product_info\":{\"shop_id\":\"{{shop_id}}\",\"item_id\":\"{{item_id}}\",\"price_vnd\":20,\"max_price_vnd\":10}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Analysis với thông tin sản phẩm",
+      "description": "Chạy sau 01. Tạo một job riêng với danh sách review và thông tin sản phẩm.",
+      "item": [
+        {
+          "name": "1. Tạo job có thông tin sản phẩm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{sample_analysis_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/analyses",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{sample_analysis_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"sample_analysis_key\",\"sample-\"+Date.now()+\"-\"+Math.floor(Math.random()*1000));",
+                  "const item=pm.collectionVariables.get(\"item_id\"), shop=pm.collectionVariables.get(\"shop_id\");",
+                  "pm.collectionVariables.set(\"sample_analysis_body\",JSON.stringify({rating_ids:[pm.collectionVariables.get(\"rating_id\")],requested_total:1,product_title:\"Sản phẩm mẫu\",product_info:{shop_id:shop,item_id:item,title:\"Sản phẩm mẫu\",price_vnd:100000,max_price_vnd:120000,rating:5,rating_count:1,star_counts:{\"1\":0,\"2\":0,\"3\":0,\"4\":0,\"5\":1},options:[\"Mặc định\"],stock:10}}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Có ID và Location\", () => { pm.expect(b.id).to.be.a(\"string\"); pm.expect(b.status).to.eql(\"queued\"); pm.expect(pm.response.headers.get(\"Location\")).to.include(b.id); });",
+                  "if (pm.response.code === 202) pm.collectionVariables.set(\"sample_analysis_id\",b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Gửi lại cùng key và payload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{sample_analysis_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/products/{{item_id}}/analyses",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{sample_analysis_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Cùng job\", () => { pm.expect(b.id).to.eql(pm.collectionVariables.get(\"sample_analysis_id\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Xem job riêng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analyses/{{sample_analysis_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Trạng thái hợp lệ\", () => { pm.expect(b.status).to.be.oneOf([\"queued\",\"running\",\"done\",\"failed\"]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Biên ingest và phân trang đầy đủ",
+      "description": "Chạy sau 01. Tạo sản phẩm riêng với 101 review để kiểm tra phân trang đến cuối.",
+      "item": [
+        {
+          "name": "01. Batch 1, sao 1",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const prefix=String(Date.now())+String(Math.floor(Math.random()*1000000)).padStart(6,\"0\");",
+                  "pm.collectionVariables.set(\"fixture_prefix\",prefix); pm.collectionVariables.set(\"fixture_item\",prefix+\"7\");",
+                  "pm.collectionVariables.set(\"fixture_ids\",JSON.stringify(Array.from({length:101},(_,i)=>prefix+String(i).padStart(3,\"0\"))));",
+                  "pm.collectionVariables.set(\"fixture_time\",Math.floor(Date.now()/1000));",
+                  "pm.collectionVariables.set(\"fixture_poll\",0); pm.collectionVariables.unset(\"fixture_analysis\");",
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=[row(0,1)]; pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Số review\", () => { pm.expect(b.accepted).to.eql(1); pm.expect(b.duplicated).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Batch 49",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=Array.from({length:49},(_,i)=>row(i+1,(i%5)+1)); pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Số review\", () => { pm.expect(b.accepted).to.eql(49); pm.expect(b.duplicated).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Batch 50, sao 5",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=Array.from({length:50},(_,i)=>row(i+50,5)); pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Số review\", () => { pm.expect(b.accepted).to.eql(50); pm.expect(b.duplicated).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Batch 51",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=Array.from({length:51},(_,i)=>row(i,5)); pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Trùng trong cùng batch",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=[row(100,3),row(100,3)]; pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Số review\", () => { pm.expect(b.accepted).to.eql(1); pm.expect(b.duplicated).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Sao 0",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=[row(0,0)]; pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Sao 6",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=[row(0,6)]; pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Hai sản phẩm trong batch",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=[row(0,1),{...row(1,5),item_id:item+\"1\"}]; pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. ID sai định dạng",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=[{...row(0,1),rating_id:\"abc\"}]; pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Thiếu trường bắt buộc",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const time=Number(pm.collectionVariables.get(\"fixture_time\"));",
+                  "const row=(i,star)=>({shop_id:\"12345\",item_id:item,rating_id:ids[i],rating_star:star,comment:\"Review mẫu \"+i,author_username:\"postman\",ctime:time-101+i,has_media:i%2===0,like_count:i%4,variation:null});",
+                  "const rows=[(()=>{const r=row(0,1); delete r.rating_id; return r;})()]; pm.collectionVariables.set(\"fixture_body\",JSON.stringify({reviews:rows}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Body rỗng",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Danh sách rỗng",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/reviews/ingest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reviews\":[]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Limit 1",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/reviews?limit=1&sort=newest",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Một dòng và cursor\", () => { pm.expect(b.data).to.have.lengthOf(1); pm.expect(b.next_cursor).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. Limit 100, trang đầu",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/reviews?limit=100&sort=oldest",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"100 dòng và cursor\", () => { pm.expect(b.data).to.have.lengthOf(100); pm.expect(b.next_cursor).to.be.a(\"string\"); });",
+                  "if (pm.response.code===200) { pm.collectionVariables.set(\"fixture_cursor\",b.next_cursor); pm.collectionVariables.set(\"fixture_page_ids\",JSON.stringify(b.data.map(r=>r.rating_id))); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. Trang cuối",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/reviews?limit=100&sort=oldest&cursor={{fixture_cursor}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Trang cuối và không trùng\", () => { const ids=JSON.parse(pm.collectionVariables.get(\"fixture_page_ids\")).concat(b.data.map(r=>r.rating_id)); pm.expect(b.data).to.have.lengthOf(1); pm.expect(b.next_cursor).to.eql(null); pm.expect(new Set(ids).size).to.eql(101); pm.expect(ids.sort()).to.eql(JSON.parse(pm.collectionVariables.get(\"fixture_ids\")).sort()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. Lọc sao, media, thứ tự",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/reviews?rating_star=5&has_media=true&sort=oldest&limit=100",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Dữ liệu đúng bộ lọc và thứ tự\", () => { pm.expect(b.data.length).to.be.above(0); b.data.forEach((r,i)=>{pm.expect(r.rating_star).to.eql(5); pm.expect(r.has_media).to.eql(true); if(i) pm.expect(r.ctime).to.be.at.least(b.data[i-1].ctime);}); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. Limit 0",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/reviews?limit=0",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. Limit 101",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/reviews?limit=101",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19. Cursor không hợp lệ",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/reviews?cursor=invalid",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => { pm.expect(pm.response.code).to.be.oneOf([400]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20. Cursor khác thứ tự",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/reviews?sort=newest&cursor={{fixture_cursor}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => { pm.expect(pm.response.code).to.be.oneOf([400]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21. Chưa có profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/recommendation-profile",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Chưa có cache\", () => { pm.expect(b.cached).to.eql(false); pm.expect(b.profile).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - Analysis, chat và cache",
+      "description": "Chạy sau 08. Job được tạo với một review. Chat ngay sau tạo có thể gặp job đã hoàn tất do tốc độ worker.",
+      "item": [
+        {
+          "name": "01. Sản phẩm không tồn tại",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/products/{{fixture_prefix}}999999/analyses",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => { pm.expect(pm.response.code).to.be.oneOf([404]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. rating_ids rỗng",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/analyses",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rating_ids\":[]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Review không tồn tại",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/analyses",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rating_ids\":[\"{{fixture_prefix}}999\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => { pm.expect(pm.response.code).to.be.oneOf([400]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. UUID sai định dạng",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analyses/not-a-uuid",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Tạo job",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/analyses",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{fixture_prefix}}-analysis"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{fixture_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids=JSON.parse(pm.collectionVariables.get(\"fixture_ids\")); const item=pm.collectionVariables.get(\"fixture_item\");",
+                  "pm.collectionVariables.set(\"fixture_body\",JSON.stringify({rating_ids:[ids[0]],requested_total:1,product_info:{shop_id:\"12345\",item_id:item,title:\"Sản phẩm kiểm thử\",rating_count:101}}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => { pm.expect(pm.response.code).to.be.oneOf([202]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Có ID và Location\", () => { pm.expect(b.id).to.be.a(\"string\"); pm.expect(pm.response.headers.get(\"Location\")).to.include(b.id); });",
+                  "if(pm.response.code===202) pm.collectionVariables.set(\"fixture_analysis\",b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Chat ngay sau khi tạo",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/analyses/{{fixture_analysis}}/chat",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"Tổng quan cảm xúc?\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 hoặc 409\", () => { pm.expect(pm.response.code).to.be.oneOf([200,409]); });",
+                  "if(pm.response.code===409) { pm.test(\"Job chưa hoàn tất trả 409\", () => { pm.expect(pm.response.json().status).to.eql(409); }); }",
+                  "if(pm.response.code===200) { pm.test(\"Job đã hoàn tất trước khi chat\", () => { pm.expect(pm.response.json().answer).to.be.a(\"string\"); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Đợi done",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analyses/{{fixture_analysis}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Trạng thái hợp lệ\", () => { pm.expect(b.status).to.be.oneOf([\"queued\",\"running\",\"done\"]); });",
+                  "if(pm.response.code!==200 || ![\"queued\",\"running\",\"done\"].includes(b.status)) pm.execution.setNextRequest(null);",
+                  "else if(b.status!==\"done\") { const n=Number(pm.collectionVariables.get(\"fixture_poll\")||0)+1; pm.collectionVariables.set(\"fixture_poll\",n); if(n<120) setTimeout(()=>pm.execution.setNextRequest(\"07. Đợi done\"),2000); else { pm.test(\"Hết thời gian chờ\", () => { throw Error(\"Job chưa hoàn tất\"); }); pm.execution.setNextRequest(null); } }",
+                  "else { pm.test(\"Kết quả hoàn tất\", () => { pm.expect(b.result).to.be.an(\"object\"); pm.expect(b.analysis).to.be.an(\"object\"); pm.expect(b.chat_available).to.eql(true); pm.expect(b.result.total+b.result.skipped).to.eql(1); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. Câu hỏi hợp lệ",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/analyses/{{fixture_analysis}}/chat",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"Tổng quan cảm xúc?\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Câu trả lời\", () => { pm.expect(b.answer).to.be.a(\"string\").and.not.empty; pm.expect(b.evidence).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. Câu hỏi rỗng",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/analyses/{{fixture_analysis}}/chat",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Câu hỏi 300 ký tự",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/analyses/{{fixture_analysis}}/chat",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Câu trả lời\", () => { pm.expect(b.answer).to.be.a(\"string\").and.not.empty; pm.expect(b.evidence).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Câu hỏi 301 ký tự",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/analyses/{{fixture_analysis}}/chat",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"question\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Cache sample 1",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/recommendation-profile?sample_count=1&rating_count=101",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Trạng thái cache\", () => { pm.expect(b.cached).to.eql(true); pm.expect(b.profile).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Cache không khớp sample 300",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/recommendation-profile?sample_count=300",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Trạng thái cache\", () => { pm.expect(b.cached).to.eql(false); pm.expect(b.profile).to.eql(null); pm.expect(b.generated_at).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. Sample 0",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/recommendation-profile?sample_count=0",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. Sample 301",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/recommendation-profile?sample_count=301",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => { pm.expect(pm.response.code).to.be.oneOf([422]); });",
+                  "pm.test(\"Problem Details\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"); pm.expect(pm.response.json().status).to.eql(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. Thay đổi dưới 20 phần trăm",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/recommendation-profile?sample_count=1&rating_count=121",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Trạng thái cache\", () => { pm.expect(b.cached).to.eql(true); pm.expect(b.profile).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. Thay đổi trên 20 phần trăm",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/products/{{fixture_item}}/recommendation-profile?sample_count=1&rating_count=122",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const b=pm.response.json();",
+                  "pm.test(\"Trạng thái cache\", () => { pm.expect(b.cached).to.eql(false); pm.expect(b.profile).to.eql(null); pm.expect(b.generated_at).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -1089,11 +3908,71 @@
       "value": ""
     },
     {
-      "key": "google_access_token",
+      "key": "extra_body",
       "value": ""
     },
     {
-      "key": "collector_extension_id",
+      "key": "page_cursor",
+      "value": ""
+    },
+    {
+      "key": "page_etag",
+      "value": ""
+    },
+    {
+      "key": "poll_count",
+      "value": ""
+    },
+    {
+      "key": "sample_analysis_key",
+      "value": ""
+    },
+    {
+      "key": "sample_analysis_id",
+      "value": ""
+    },
+    {
+      "key": "sample_analysis_body",
+      "value": ""
+    },
+    {
+      "key": "boundary_body",
+      "value": ""
+    },
+    {
+      "key": "fixture_prefix",
+      "value": ""
+    },
+    {
+      "key": "fixture_item",
+      "value": ""
+    },
+    {
+      "key": "fixture_ids",
+      "value": ""
+    },
+    {
+      "key": "fixture_time",
+      "value": ""
+    },
+    {
+      "key": "fixture_cursor",
+      "value": ""
+    },
+    {
+      "key": "fixture_page_ids",
+      "value": ""
+    },
+    {
+      "key": "fixture_analysis",
+      "value": ""
+    },
+    {
+      "key": "fixture_poll",
+      "value": ""
+    },
+    {
+      "key": "fixture_body",
       "value": ""
     }
   ]

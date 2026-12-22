@@ -1,0 +1,5 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,ingest,RemoteDisconnected('Remote end closed connection without response'),31,2026-12-22T16:34:45Z,2026-12-22T16:42:06Z
+POST,create analysis,RemoteDisconnected('Remote end closed connection without response'),5,2026-12-22T16:34:39Z,2026-12-22T16:41:45Z
+POST,ingest,HTTPError('429 Client Error: Too Many Requests for url: ingest'),266,2026-12-22T16:39:35Z,2026-12-22T16:41:51Z
+GET,list reviews,RemoteDisconnected('Remote end closed connection without response'),213,2026-12-22T16:34:49Z,2026-12-22T16:42:06Z

@@ -6,3 +6,8 @@ groups:
         for: 5m
         labels: { severity: warning }
         annotations: { summary: 'API p95 response time is above 1 second' }
+      - alert: ServiceApdexBelowTarget
+        expr: sra:apdex:ratio5m < 0.85 and on (service) sum by (service) (sra:http_requests:rate5m) > 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: 'Service Apdex is below 0.85' }

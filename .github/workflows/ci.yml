@@ -1,6 +1,24 @@
 name: CI
 on: [push, pull_request]
 jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: cd backend && npm ci
+      - run: cd backend && npm run validate:openapi
+      - run: cd backend && npm run lint:openapi
+      - run: cd backend && npm run test:contract
+      - run: cd extension && npm ci && npm run contracts:generate
+      - run: git diff --exit-code -- extension/src/generated
+      - run: cd extension && npm run test:contracts && npm run lint
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install numpy transformers==5.20.2 fastapi uvicorn prometheus-client
+      - run: cd backend && npm run verify:pact
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -26,6 +44,7 @@ jobs:
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgres://app:app@localhost:5432/reviews
+      TEST_DATABASE_URL: postgres://app:app@localhost:5432/reviews
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-only-secret-at-least-32-characters
       EXTENSION_ID: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -34,6 +53,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - run: cd backend && npm install && npm run db:migrate && npm test
+      - run: cd backend && npm run verify:extension-pact
       - run: cd extension && npm install && npm run build
   image:
     needs: test

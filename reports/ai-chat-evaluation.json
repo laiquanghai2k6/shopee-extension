@@ -1,0 +1,51 @@
+{
+  "cases": 91,
+  "failed_case_ids": [],
+  "modes": {
+    "insufficient": 53,
+    "extractive": 38
+  },
+  "status_proxy": {
+    "count": 90,
+    "accuracy": 0.5888888888888889,
+    "macro_f1": 0.5736781462040712,
+    "labels": {
+      "insufficient": {
+        "support": 21,
+        "precision": 0.34615384615384615,
+        "recall": 0.8571428571428571,
+        "f1": 0.4931506849315069
+      },
+      "answerable": {
+        "support": 69,
+        "precision": 0.9210526315789473,
+        "recall": 0.5072463768115942,
+        "f1": 0.6542056074766355
+      }
+    },
+    "confusion_matrix": [
+      [
+        18,
+        3
+      ],
+      [
+        34,
+        35
+      ]
+    ],
+    "label_order": [
+      "insufficient",
+      "answerable"
+    ]
+  },
+  "citation_id_micro": {
+    "tp": 36,
+    "fp": 1,
+    "fn": 53,
+    "precision": 0.972972972972973,
+    "recall": 0.4044943820224719,
+    "f1": 0.5714285714285714
+  },
+  "semantic_claim_support_scored": false,
+  "details": "ai-chat-evaluation.jsonl"
+}

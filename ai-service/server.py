@@ -212,8 +212,11 @@ http_requests = Counter(
     "ai_http_requests_total", "HTTP requests handled by the AI service", ["method", "route", "status"],
 )
 http_request_duration = Histogram(
-    "ai_http_request_duration_seconds", "HTTP request duration in seconds", ["method", "route"],
+    "ai_http_request_duration_seconds", "HTTP request duration in seconds", ["method", "route", "status"],
     buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300),
+)
+server_errors = Counter(
+    "ai_http_server_errors_total", "Server errors by category", ["route", "reason"],
 )
 reviews_processed = Counter(
     "ai_reviews_processed_total", "Reviews successfully processed by the analyse endpoint",
@@ -226,11 +229,13 @@ async def record_http_metrics(request: Request, call_next):
         return await call_next(request)
     start = time.perf_counter()
     status = 500
+    reason = "unexpected"
     supplied_request_id = request.headers.get("x-request-id", "")
     request_id = supplied_request_id if re.fullmatch(r"[A-Za-z0-9-]{1,64}", supplied_request_id) else uuid.uuid4().hex
     try:
         response = await call_next(request)
         status = response.status_code
+        reason = "dependency_unavailable" if status == 503 else "http_5xx"
         response.headers["X-Request-Id"] = request_id
         return response
     finally:
@@ -238,7 +243,9 @@ async def record_http_metrics(request: Request, call_next):
         route_name = getattr(route, "path", "unmatched")
         duration = time.perf_counter() - start
         http_requests.labels(request.method, route_name, str(status)).inc()
-        http_request_duration.labels(request.method, route_name).observe(duration)
+        http_request_duration.labels(request.method, route_name, str(status)).observe(duration)
+        if status >= 500:
+            server_errors.labels(route_name, reason).inc()
         log_line = json.dumps({
             "event": "ai_http_request",
             "request_id": request_id,

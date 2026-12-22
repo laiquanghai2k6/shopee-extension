@@ -1,7 +1,13 @@
 # Performance Testing Suite
 
-## ⚠️ Important: Token Management
-
+## ⚠️ Important: 
+$env:ACCOUNTS="5"
+$env:MAX_USERS="500"
+$env:STEP_USERS="50"
+$env:STEP_SECONDS="120"
+$env:ANALYSIS_USERS="5"
+$env:ANALYSIS_REVIEWS="50"
+locust -f tests/performance/locustfile.py --headless --host http://127.0.0.1:8000 --csv tests/performance/results/step500 --html tests/performance/results/step500.html
 ### Token Expiry
 JWT tokens have **1 hour expiry**. If tokens are expired, tests will fail with 401 errors.
 

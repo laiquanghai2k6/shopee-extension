@@ -1,0 +1,12 @@
+extends: ["spectral:oas"]
+rules:
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-success-response: error
+  contract-operation-summary:
+    description: Every operation must have a summary.
+    severity: error
+    given: "$.paths.*[get,post,put,patch,delete,options,head]"
+    then:
+      field: summary
+      function: truthy

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { ArgumentsHost, Catch, ExceptionFilter, GoneException, HttpException, Inject, Injectable, NestInterceptor, ExecutionContext, CallHandler, SetMetadata } from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, GoneException, HttpException, Inject, Injectable, NestInterceptor, ExecutionContext, CallHandler, SetMetadata, ServiceUnavailableException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request, Response, NextFunction } from 'express';
 import { Observable } from 'rxjs';
@@ -10,7 +10,8 @@ export const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379'
 export const registry = new Registry();
 collectDefaultMetrics({ register: registry });
 const rate = new Counter({ name: 'http_requests_total', help: 'HTTP requests', labelNames: ['method', 'route', 'status'], registers: [registry] });
-const duration = new Histogram({ name: 'http_request_duration_seconds', help: 'Request duration', labelNames: ['method', 'route'], buckets: [.01, .05, .1, .25, .5, 1, 2, 5], registers: [registry] });
+const duration = new Histogram({ name: 'http_request_duration_seconds', help: 'Request duration', labelNames: ['method', 'route', 'status'], buckets: [.01, .05, .1, .25, .5, 1, 2, 5], registers: [registry] });
+const serverErrors = new Counter({ name: 'http_server_errors_total', help: 'Server errors by category', labelNames: ['route', 'reason'], registers: [registry] });
 
 export function telemetry(req: Request, res: Response, next: NextFunction) {
   const requestId = typeof req.headers['x-request-id'] === 'string' && /^[a-zA-Z0-9-]{1,64}$/.test(req.headers['x-request-id']) ? req.headers['x-request-id'] : randomUUID();
@@ -21,7 +22,7 @@ export function telemetry(req: Request, res: Response, next: NextFunction) {
     const route = req.route?.path ? `${req.baseUrl}${req.route.path}` : 'unmatched';
     const seconds = Number(process.hrtime.bigint() - start) / 1e9;
     rate.inc({ method: req.method, route, status: String(res.statusCode) });
-    duration.observe({ method: req.method, route }, seconds);
+    duration.observe({ method: req.method, route, status: String(res.statusCode) }, seconds);
     const logLine = JSON.stringify({ event: 'backend_http_request', request_id: requestId, method: req.method, route, status: res.statusCode, duration_ms: Math.round(seconds * 1000) });
     console.log(logLine);
   });
@@ -34,6 +35,12 @@ export class ProblemFilter implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>();
     const req = host.switchToHttp().getRequest<Request>();
     const status = error instanceof HttpException ? error.getStatus() : 500;
+    if (status >= 500) {
+      const route = req.route?.path ? String(req.route.path) : 'unmatched';
+      const reason = error instanceof ServiceUnavailableException ? 'dependency_unavailable'
+        : error instanceof HttpException ? 'http_exception' : 'unexpected';
+      serverErrors.inc({ route, reason });
+    }
     const detail = error instanceof HttpException ? error.message : 'Internal server error';
     const title = ({ 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 409: 'Conflict', 410: 'Gone', 422: 'Unprocessable Content', 429: 'Too Many Requests' } as Record<number, string>)[status] ?? 'Internal Server Error';
     if (status >= 500) console.error(JSON.stringify({ request_id: res.getHeader('X-Request-Id'), error: error instanceof Error ? error.message : String(error) }));

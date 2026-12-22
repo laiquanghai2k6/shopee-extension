@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { z } from 'zod';
+import { responseValidator } from './contracts/openapi';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // This suite never falls back to the application's DATABASE_URL or PGHOST.
@@ -59,11 +60,13 @@ describe.skipIf(!url)('Reviews with isolated PostgreSQL schema', () => {
   afterAll(async () => { await admin?.end(); });
 
   it('persists reviews and applies filtering, ordering and cursor pagination', async () => {
-    await service.ingest(owner, { reviews: [
+    const ingested = await service.ingest(owner, { reviews: [
       review('101', 1700000001, 5, true),
       review('102', 1700000002, 3, false),
       review('103', 1700000003, 5, true),
     ] }, undefined);
+    const ingestContract = responseValidator('/api/v1/reviews/ingest', 'post', 200, 'application/json');
+    expect(ingestContract(ingested.body), JSON.stringify(ingestContract.errors)).toBe(true);
     const saved = await scoped!.query('SELECT rating_id FROM reviews ORDER BY rating_id');
     expect(saved.rows.map(r => r.rating_id)).toEqual(['101', '102', '103']);
     const first = await service.list('456', { rating_star: '5', has_media: 'true', sort: 'oldest', limit: '1' });
@@ -83,6 +86,8 @@ describe.skipIf(!url)('Reviews with isolated PostgreSQL schema', () => {
       next_cursor: z.string().nullable(),
     });
     expect(responseContract.safeParse(newest).success).toBe(true);
+    const validate = responseValidator('/api/v1/products/{itemId}/reviews', 'get', 200, 'application/json');
+    expect(validate(newest), JSON.stringify(validate.errors)).toBe(true);
   });
 
   it('replays concurrent requests with the same key and stores one result', async () => {

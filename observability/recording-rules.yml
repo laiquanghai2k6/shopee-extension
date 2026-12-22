@@ -1,0 +1,30 @@
+groups:
+  - name: service-performance
+    rules:
+      - record: sra:http_request_duration_seconds_bucket:rate5m
+        expr: sum by (le, route, status) (rate(http_request_duration_seconds_bucket[5m]))
+        labels: { service: reviews-api }
+      - record: sra:http_request_duration_seconds_bucket:rate5m
+        expr: sum by (le, route, status) (rate(ai_http_request_duration_seconds_bucket[5m]))
+        labels: { service: ai-service }
+      - record: sra:http_requests:rate5m
+        expr: sum by (route, status) (rate(http_requests_total[5m]))
+        labels: { service: reviews-api }
+      - record: sra:http_requests:rate5m
+        expr: sum by (route, status) (rate(ai_http_requests_total[5m]))
+        labels: { service: ai-service }
+      - record: sra:http_server_errors:rate5m
+        expr: sum by (route, reason) (rate(http_server_errors_total[5m]))
+        labels: { service: reviews-api }
+      - record: sra:http_server_errors:rate5m
+        expr: sum by (route, reason) (rate(ai_http_server_errors_total[5m]))
+        labels: { service: ai-service }
+      - record: sra:apdex:ratio5m
+        expr: |
+          (
+            (
+              sum by (service) (sra:http_request_duration_seconds_bucket:rate5m{le=~"0[.]5",status=~"[23].."})
+              + sum by (service) (sra:http_request_duration_seconds_bucket:rate5m{le=~"2([.]0)?",status=~"[23].."})
+            ) / 2
+            or on (service) (0 * sum by (service) (sra:http_requests:rate5m))
+          ) / sum by (service) (sra:http_requests:rate5m)
