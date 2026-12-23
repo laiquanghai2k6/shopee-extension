@@ -1,0 +1,340 @@
+\documentclass[11pt,a4paper]{report}
+
+% --- Encoding & Fonts (XeLaTeX) ---
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Segoe UI}
+\setmonofont{Consolas}[Scale=0.88]
+
+% --- Page Geometry ---
+\usepackage[top=22mm,bottom=22mm,left=22mm,right=20mm]{geometry}
+\usepackage{setspace}
+\setstretch{1.18}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+% --- Colors & Styling ---
+\usepackage[table]{xcolor}
+\definecolor{PrimaryNavy}{HTML}{1B365D}
+\definecolor{SteelBlue}{HTML}{1F4E79}
+\definecolor{LightBlue}{HTML}{D9E2F3}
+\definecolor{SoftRow}{HTML}{F7FAFD}
+\definecolor{CodeBg}{HTML}{F3F6FA}
+\definecolor{CodeBorder}{HTML}{C5D3E8}
+\definecolor{TextGray}{HTML}{374151}
+
+% --- Tables, Lists, Code, Links ---
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\usepackage{enumitem}
+\setlist[itemize]{nosep, topsep=3pt, leftmargin=18pt}
+\setlist[enumerate]{nosep, topsep=3pt, leftmargin=20pt}
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize\color{PrimaryNavy},
+  backgroundcolor=\color{CodeBg},
+  frame=single,
+  rulecolor=\color{CodeBorder},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  aboveskip=6pt,
+  belowskip=6pt
+}
+
+% --- Vietnamese Headings ---
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listtablename}{Danh mục bảng biểu}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\chaptername}{Chương}
+
+% --- Titles Formatting ---
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]
+  {\sffamily\Large\bfseries\color{SteelBlue}}
+  {Chương \thechapter.\ }{0pt}{}
+  [\vspace{2pt}{\color{SteelBlue}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-12pt}{12pt}
+
+\titleformat{\section}
+  {\sffamily\large\bfseries\color{PrimaryNavy}}
+  {\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+
+\titleformat{\subsection}
+  {\sffamily\normalsize\bfseries\color{SteelBlue}}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+% --- Header & Footer ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{TextGray}Shopee Review Analyzer — Tài liệu tổng quan kỹ thuật dự án SOA}
+\fancyhead[R]{\sffamily\footnotesize\color{SteelBlue}Phiên bản v1.0.0}
+\fancyfoot[C]{\sffamily\footnotesize\color{TextGray}Trang \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\usepackage[hidelinks,unicode]{hyperref}
+
+\begin{document}
+
+% ==================== TRANG BÌA ====================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.2cm}
+{\sffamily\large\bfseries\color{SteelBlue} BÁO CÁO TỔNG QUAN KỸ THUẬT DỰ ÁN}\\[0.3cm]
+{\sffamily\normalsize\color{TextGray} Môn học: Kiến trúc hướng dịch vụ (Service-Oriented Architecture)}\\[1.2cm]
+
+{\color{SteelBlue}\rule{\textwidth}{2pt}}\\[0.7cm]
+{\sffamily\Huge\bfseries\color{PrimaryNavy} SHOPEE REVIEW ANALYZER}\\[0.45cm]
+{\sffamily\Large\color{SteelBlue} Hệ thống thu thập, phân tích đánh giá sản phẩm và hỏi đáp AI\\ theo kiến trúc hướng dịch vụ (SOA)}\\[0.7cm]
+{\color{SteelBlue}\rule{\textwidth}{2pt}}\\[1.5cm]
+
+\begin{tabularx}{0.9\textwidth}{>{\bfseries\color{PrimaryNavy}}l L}
+\toprule
+\rowcolor{LightBlue} \multicolumn{2}{l}{\sffamily\bfseries\color{PrimaryNavy} Thông tin tài liệu dự án} \\
+\midrule
+Phạm vi tổng hợp & Toàn bộ tiêu chí kỹ thuật dự án (Tuần 12 -- Tuần 15) \\
+Phiên bản phát hành & \texttt{v1.0.0} (cập nhật mới nhất từ \texttt{main} \& \texttt{feat/AI-service}) \\
+Kho mã nguồn & \url{https://github.com/laiquanghai2k6/shopee-extension} \\
+Kiến trúc triển khai & Docker Compose: NestJS, BullMQ, FastAPI, PyTorch, Ollama, PostgreSQL, Redis, Prometheus, Grafana, Loki, Alloy \\
+Ngày hoàn thiện & 23/12/2026 \\
+\bottomrule
+\end{tabularx}
+
+\vfill
+{\sffamily\small\color{TextGray} Tài liệu tổng hợp đầy đủ bài toán, kiến trúc SOA, thiết kế hợp đồng API, triển khai hệ thống, kiểm thử đa tầng (Unit, Integration, Contract Pact/OpenAPI, E2E), đo hiệu năng (k6 \& Locust tới 500 VU), AI benchmark, bảo mật OWASP, quản lý vòng đời API và định hướng API như một sản phẩm.}
+\end{titlepage}
+
+% ==================== MỤC LỤC ====================
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ==================== CHƯƠNG 1 ====================
+\chapter{Tổng quan bài toán, đối tượng sử dụng và phạm vi dự án}
+
+\section{Bối cảnh và vấn đề thực tế}
+Trên các sàn thương mại điện tử như Shopee, mỗi sản phẩm phổ biến có hàng nghìn đánh giá từ người mua, nhưng việc đọc và tổng hợp thủ công gặp ba trở ngại lớn:
+\begin{itemize}
+  \item \textbf{Dữ liệu nhiễu và thiếu giá trị:} Nhiều đánh giá ngắn để nhận xu (\textit{``ok''}, \textit{``mới nhận hàng chưa thử''}), quảng cáo/tin nhắn giao hàng không liên quan, hoặc nội dung lặp lại hàng loạt mang dấu hiệu spam.
+  \item \textbf{Khó đối chiếu theo khía cạnh cụ thể:} Người mua cần nắm nhanh phản hồi thực tế về chất lượng, giá cả, giao hàng, đóng gói, thái độ shop hoặc hương vị (đối với đồ ăn).
+  \item \textbf{Thiếu công cụ hỏi đáp có bằng chứng:} Tóm tắt chung chung dễ suy diễn sai lệch nếu không gắn chặt từng nhận định với mã đánh giá gốc.
+\end{itemize}
+
+\textbf{Shopee Review Analyzer} giải quyết trực tiếp bài toán trên theo kiến trúc SOA: thu thập và chuẩn hóa đánh giá, phân tích đa chiều bằng mô hình AI cục bộ, sinh hồ sơ gợi ý sản phẩm và cung cấp hỏi đáp RAG có trích dẫn bằng chứng thật.
+
+\section{Đối tượng sử dụng API (API Consumers) và 5 Use Cases cốt lõi}
+Hệ thống phục vụ 3 nhóm consumer: \textbf{Người mua hàng} (qua Chrome Extension), \textbf{Nhà bán hàng} (theo dõi chất lượng/vận chuyển) và \textbf{Hệ thống tích hợp đối tác} (gọi REST API chuẩn OpenAPI 3.0). Năm trường hợp sử dụng chính gồm:
+\begin{enumerate}
+  \item Đăng ký/đăng nhập (Email--Password với \texttt{bcryptjs} và Google OAuth 2.0) để cấp JWT Bearer token.
+  \item Thu thập và nạp đánh giá theo lô (\texttt{POST /api/v1/reviews/ingest}) kèm \texttt{Idempotency-Key} và chống trùng DB.
+  \item Truy vấn đánh giá linh hoạt với cursor pagination, lọc sao/media, chọn \texttt{fields} và cache \texttt{ETag / 304}.
+  \item Phân tích AI bất đồng bộ (\texttt{202 Accepted}) qua BullMQ và truy xuất hồ sơ gợi ý (\texttt{recommendation-profile}).
+  \item Hỏi đáp RAG trực tiếp trên tập đánh giá đã phân tích kèm mã dẫn chứng thật từ Ollama.
+\end{enumerate}
+
+\section{Ranh giới phạm vi MVP và ngoài phạm vi}
+\begin{itemize}
+  \item \textbf{Trong phạm vi:} Bộ REST API \texttt{/api/v1}, xác thực JWT/Google OAuth, PostgreSQL + Redis, BullMQ Worker, AI Service cục bộ (PyTorch + E5 + Ollama), hai Chrome Extension, hệ thống Observability (Prometheus, Grafana, Loki, Alloy), kiểm thử 4 tầng (Unit, Integration, Contract Pact/OpenAPI, E2E), hiệu năng k6/Locust, bảo mật OWASP và vòng đời API.
+  \item \textbf{Ngoài phạm vi hiện tại:} Mở rộng đa sàn (Lazada, TikTok Shop), triển khai đám mây công khai (HTTPS/GPU cluster), Webhook callback và tự động hóa trình duyệt trên trang Shopee thật (do chống bot/CAPTCHA).
+\end{itemize}
+
+% ==================== CHƯƠNG 2 ====================
+\chapter{Kiến trúc hướng dịch vụ (SOA) và mô hình dữ liệu}
+
+\section{Kiến trúc tổng thể 6 thành phần cốt lõi}
+Hệ thống được đóng gói bằng Docker Compose thành mạng dịch vụ nội bộ, tách biệt rõ 6 thành phần cốt lõi (Bảng~\ref{tab:architecture}).
+
+\begin{table}[h!]
+\centering
+\caption{Các thành phần cốt lõi trong kiến trúc SOA của Shopee Review Analyzer}
+\label{tab:architecture}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.2cm} p{3.4cm} L}
+\toprule
+\rowcolor{LightBlue} Thành phần & Công nghệ / Cổng & Vai trò và trách nhiệm chính \\
+\midrule
+Chrome Extension (\texttt{extension}, \texttt{collector}) & TypeScript, Vite (Manifest V3) & Thu thập đánh giá trên Shopee, chuẩn hóa dữ liệu, gọi Backend API (kèm type sinh từ OpenAPI), hiển thị báo cáo, gợi ý sản phẩm và chat AI. \\
+\rowcolor{SoftRow} Backend API (\texttt{backend/}) & Node.js 24, NestJS, Zod, Drizzle ORM (\texttt{:8000}) & Cổng REST API trung tâm (\texttt{/api/v1/*}, Swagger \texttt{/docs}): xác thực, quản lý review, tạo job phân tích, chat, rate limit, lỗi RFC 7807 và deprecation. \\
+Background Worker (\texttt{worker.ts}) & Node.js, BullMQ & Tiến trình nền tách khỏi HTTP API; nhận job từ Redis, đọc review từ PostgreSQL, gọi \texttt{ai-service} và lưu kết quả JSON (retry 3 lần). \\
+\rowcolor{SoftRow} AI Service \& Ollama (\texttt{ai-service/}) & Python 3.11, FastAPI, PyTorch (\texttt{:9000}), Ollama (\texttt{:11434}) & Chạy mô hình cảm xúc 3 lớp, 5 khía cạnh, rủi ro spam, lọc rác E5 và hỏi đáp RAG bằng model \texttt{shopee-review-qwen}. \\
+CSDL \& Hàng đợi & PostgreSQL 17 (\texttt{:5432}), Redis 7 (\texttt{:6379}) & PostgreSQL lưu bền vững dữ liệu (Docker volume); Redis làm hàng đợi BullMQ và bộ đếm Rate Limit nguyên tử (Lua script). \\
+\rowcolor{SoftRow} Giám sát (Observability) & Prometheus (\texttt{:9090}), Grafana (\texttt{:3000}), Loki, Alloy & Cào metrics từ \texttt{/metrics} (kèm \texttt{alerts.yml}, \texttt{recording-rules.yml}), gom log tập trung bằng Alloy + Loki và hiển thị dashboard hiệu năng Grafana. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Luồng hoạt động xuyên suốt (End-to-End Flow)}
+\begin{enumerate}
+  \item Extension đọc review trên Shopee, làm sạch bằng \texttt{normalize.ts} và gửi theo lô ($\le 50$ review/request) kèm \texttt{Idempotency-Key} lên \texttt{POST /api/v1/reviews/ingest}.
+  \item Backend xác thực JWT, kiểm tra rate limit Redis, validate Zod và lưu vào PostgreSQL với \texttt{ON CONFLICT DO NOTHING} trên \texttt{(product\_id, rating\_id)}.
+  \item Extension gọi \texttt{POST /api/v1/products/:itemId/analyses}; Backend tạo bản ghi \texttt{analyses} (\texttt{queued}), đẩy job vào BullMQ (\texttt{jobId = analysis.id}) và trả ngay \texttt{202 Accepted + Location}.
+  \item Worker (\texttt{concurrency: 1}) lấy job, gọi \texttt{POST http://ai-service:9000/analyse} (Bearer \texttt{AI\_SERVICE\_TOKEN}), lưu kết quả JSON và hồ sơ gợi ý vào PostgreSQL.
+  \item Extension polling \texttt{GET /api/v1/analyses/:id} để hiển thị báo cáo; người dùng đặt câu hỏi qua \texttt{POST /api/v1/analyses/:id/chat} để nhận câu trả lời có dẫn chứng từ Ollama.
+\end{enumerate}
+
+\section{Mô hình tài nguyên và lược đồ cơ sở dữ liệu}
+Hệ thống tách bạch \textbf{Resource Model} (JSON trên API) và \textbf{Database Schema} (6 bảng PostgreSQL quản lý qua Drizzle ORM): \texttt{users} (ẩn \texttt{password\_hash}), \texttt{products} (phơi bày theo \texttt{:itemId} thay vì UUID), \texttt{reviews} (khóa duy nhất \texttt{(product\_id, rating\_id)}), \texttt{analyses} (cột kết quả JSONB gắn \texttt{owner\_id}), \texttt{idempotency\_keys} (bảng kỹ thuật ẩn khỏi API) và \texttt{recommendation\_profiles} (cache hồ sơ gợi ý trong 14 ngày nếu lượng review biến động $\le 20\%$).
+
+% ==================== CHƯƠNG 3 ====================
+\chapter{Thiết kế API, hợp đồng OpenAPI và các mẫu thiết kế}
+
+\section{Danh mục endpoint cốt lõi (\texttt{/api/v1})}
+Đặc tả hợp đồng nằm tại \texttt{docs/openapi.yaml} (kiểm tra tự động bằng Swagger Parser + Spectral trong \texttt{.spectral.yaml}) và hiển thị trực quan qua Swagger UI tại \texttt{GET /docs} (Bảng~\ref{tab:endpoints}).
+
+\begin{table}[h!]
+\centering
+\caption{Danh mục các endpoint cốt lõi của hệ thống}
+\label{tab:endpoints}
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily\footnotesize}p{4.8cm} c L}
+\toprule
+\rowcolor{LightBlue} \normalfont\bfseries Method \& Path & \bfseries Mã HTTP & \bfseries Chức năng chính \\
+\midrule
+POST /api/v1/auth/register, /login & 201 / 200 / 409 & Đăng ký/đăng nhập (bcrypt), cấp JWT 1h; rate limit 5 req/60s/IP. \\
+\rowcolor{SoftRow} POST /api/v1/auth/google & 200 / 401 / 409 & Xác minh Google OAuth \texttt{access\_token} và \texttt{aud}, rate limit 10 req/60s/IP. \\
+POST /api/v1/reviews/ingest & 200 / 409 / 429 & Nạp lô $\le 50$ review, \texttt{Idempotency-Key}, rate limit 120 req/60s/user. \\
+\rowcolor{SoftRow} GET /api/v1/products/:itemId/reviews & 200 / 304 / 404 & Phân trang cursor, lọc sao/media, chọn \texttt{fields}, cache \texttt{ETag}. \\
+POST /api/v1/products/:itemId/analyses & 202 / 400 / 404 & Đẩy job BullMQ, trả ngay \texttt{202 Accepted + Location}. \\
+\rowcolor{SoftRow} GET /api/v1/analyses/:id & 200 / 403 / 404 & Polling kết quả phân tích; kiểm tra quyền sở hữu \texttt{owner\_id}. \\
+POST /api/v1/analyses/:id/chat & 200 / 400 / 403 & Hỏi đáp RAG trực tiếp trên tập review kèm trích dẫn thật. \\
+\rowcolor{SoftRow} GET /api/v1/products/:itemId/recommendation-profile & 200 / 404 & Lấy hồ sơ gợi ý đã cache theo ngưỡng tuổi 14 ngày và biến động mẫu. \\
+GET /livez, /readyz, /metrics, /docs & 200 / 503 & Probes sức khỏe, Prometheus metrics và Swagger UI. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{6 API Design Patterns đã triển khai}
+\begin{enumerate}
+  \item \textbf{Idempotency-Key (\texttt{reviews.ts}):} Băm SHA-256 payload trong transaction; trùng khóa + cùng payload trả lại kết quả cũ; đổi payload trả \texttt{409 Conflict}.
+  \item \textbf{Async Request--Reply (\texttt{202 Accepted}):} Đẩy tác vụ AI nặng sang BullMQ (\texttt{jobId = analysis.id}) và trả ngay \texttt{202 + Location}.
+  \item \textbf{Cursor Pagination \& Field Filtering:} Con trỏ \texttt{base64url} theo \texttt{(ctime, id, sort)} tránh lệch trang, hỗ trợ \texttt{?fields=...}.
+  \item \textbf{Conditional Caching (\texttt{ETag / 304}):} Băm SHA-256 response làm \texttt{ETag}; khớp \texttt{If-None-Match} trả \texttt{304 Not Modified}.
+  \item \textbf{RFC 7807 Problem Details (\texttt{ProblemFilter}):} Chuẩn hóa mọi lỗi 4xx/5xx về \texttt{application/problem+json} kèm \texttt{request\_id}.
+  \item \textbf{Telemetry \& Deprecation (\texttt{platform.ts}):} Gắn \texttt{X-Request-Id}, \texttt{X-API-Version-Served: 1}, metrics Prometheus và tự động xử lý \texttt{@Deprecated / Sunset / 410 Gone}.
+\end{enumerate}
+
+% ==================== CHƯƠNG 4 ====================
+\chapter{Triển khai hệ thống cốt lõi và dịch vụ AI}
+
+\section{Backend, Worker và Chrome Extension}
+\begin{itemize}
+  \item \textbf{Backend (\texttt{backend/src/}):} Phân tách rõ lớp nền tảng (\texttt{main.ts}, \texttt{app.ts}, \texttt{db.ts}, \texttt{schema.ts}, \texttt{platform.ts}) và lớp nghiệp vụ (\texttt{auth.ts}, \texttt{reviews.ts}, \texttt{analyses.ts}, \texttt{analysis-chat.ts}, \texttt{recommendation-profile*.ts}, \texttt{archive.ts}).
+  \item \textbf{Worker (\texttt{worker.ts}):} Chạy độc lập với \texttt{concurrency: 1}, hỗ trợ truy vấn theo \texttt{ratingIds} hoặc lấy mẫu cân bằng theo 5 mức sao, tự retry 3 lần theo \textit{exponential backoff}.
+  \item \textbf{Chrome Extension (\texttt{extension/}, \texttt{collector/}):} Đóng gói bằng Vite (Manifest V3), sinh sẵn type và validator từ \texttt{openapi.yaml} (\texttt{extension/src/generated/openapi.d.ts}), hỗ trợ thu thập review, hiển thị báo cáo chi tiết, bảng gợi ý trực tiếp trên Shopee và chat AI.
+\end{itemize}
+
+\section{Dịch vụ AI (\texttt{ai-service/}) và Ollama}
+Dịch vụ FastAPI (cổng \texttt{9000}) cung cấp 5 năng lực học máy cục bộ: (1) Phân loại cảm xúc 3 lớp + nhận diện \texttt{insufficient}; (2) Phân tích 5 khía cạnh (\texttt{price}, \texttt{quality}, \texttt{delivery}, \texttt{packaging}, \texttt{shop}) và hương vị (\texttt{taste}) cho thực phẩm; (3) Chấm điểm rủi ro spam Logistic/LightGBM dựa trên 4 tín hiệu (\texttt{duplicate\_text}, \texttt{near\_duplicate}, \texttt{generic\_text}, \texttt{posting\_burst}); (4) Lọc review rác bằng luật kết hợp \texttt{multilingual-e5-small}; (5) Hỏi đáp RAG có dẫn chứng gọi model \texttt{shopee-review-qwen} trên Ollama (\texttt{:11434}).
+
+% ==================== CHƯƠNG 5 ====================
+\chapter{Kiểm thử đa tầng, độ phủ, hiệu năng và AI Benchmark}
+
+\section{Kiến trúc bộ kiểm thử 4 tầng và độ phủ mã nguồn}
+Hệ thống áp dụng chiến lược Test Pyramid kết hợp \textbf{Contract Testing} (Bảng~\ref{tab:test-pyramid}), tài liệu hóa tại \texttt{docs/contract-testing.md} và \texttt{backend/test/functional-testing.md}.
+
+\begin{table}[h!]
+\centering
+\caption{Tổng hợp kiến trúc bộ kiểm thử đa tầng của hệ thống}
+\label{tab:test-pyramid}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.4cm} p{2.9cm} c L}
+\toprule
+\rowcolor{LightBlue} Tầng kiểm thử & Module / Công cụ & Quy mô & Phạm vi và kỹ thuật kiểm thử áp dụng \\
+\midrule
+Tầng 1: Unit Test & Backend (Vitest) & 7 file & \texttt{core.test.ts}, \texttt{analysis-chat.spec.ts}, \texttt{unit.platform.test.ts}, \texttt{unit.worker-app.test.ts}, \texttt{recommendation-profile.test.ts}, \texttt{reviews.behavior.test.ts}. \\
+\rowcolor{SoftRow} & Extension \& Perf & 2 file & \texttt{unit.extension.test.ts} (Vitest) và \texttt{tests/performance/test\_analyze\_locust.py} (\texttt{unittest}). \\
+ & AI Service (\texttt{unittest}) & 36 ca & \texttt{test\_aspects.py}, \texttt{test\_review\_risk.py}, \texttt{test\_report\_details.py}, \texttt{test\_review\_relevance.py}, \texttt{test\_review\_chat.py}. \\
+\rowcolor{SoftRow} Tầng 2: Integration & Backend (Vitest) & 4 file & \texttt{analysis-chat.test.ts}, \texttt{integration.api-flows.test.ts}, \texttt{system.http.test.ts} (Supertest), \texttt{reviews.postgres.test.ts} (PostgreSQL thật, test đồng thời). \\
+ & AI Service (\texttt{unittest}) & 4+ ca & \texttt{test\_server.py}: \texttt{load\_model}, 5 nhánh cảm xúc \texttt{analyse()}, fallback E5, xác thực \texttt{401}, giới hạn \texttt{413}, validate \texttt{400}. \\
+\rowcolor{SoftRow} Tầng 3: Contract & OpenAPI + Spectral + Pact & 6 file & \texttt{openapi.contract.test.ts} (Ajv), \texttt{pact.consumer.test.ts} + \texttt{verify-ai.ts} (Backend $\leftrightarrow$ AI), \texttt{extension.pact.test.ts} + \texttt{extension.provider.test.ts} (Extension $\leftrightarrow$ Backend), \texttt{.spectral.yaml}. \\
+Tầng 4: System / E2E & Supertest + Docker (CI) & 6 ca & \texttt{api.e2e.test.ts} chạy không mock trên NestJS + PostgreSQL + Redis thật qua GitHub Actions CI. \\
+\rowcolor{SoftRow} Phi chức năng \& AI & OWASP, k6, Locust, Benchmark & 17 + k6/Locust & \texttt{manual-tests.sh}, \texttt{tests/performance/*.js}, \texttt{locustfile.py} (tới 500 VU) và \texttt{ai-service/scripts/benchmark.py}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Độ phủ dòng lệnh và nhánh (qua \texttt{tests/run-coverage.ps1}):} Backend đạt \textbf{96.80\% Lines / 82.02\% Branch / 100\% Functions} trên bản chốt Tuần 15 (93.31\% Lines ngay sau PR \#9 khi thêm \texttt{recommendation-profile*.ts}); AI Service tăng từ \textbf{49\% lên 77--79\% Line + Branch}. Các phần chưa unit test gồm tệp bootstrap (\texttt{main.ts}, \texttt{migrate.ts}, \texttt{seed.ts}, \texttt{db.ts}), wrapper PyTorch ($\approx 2.6$ GB) và tương tác DOM trên Shopee thật -- đều đã kiểm chứng qua Docker, E2E và benchmark thực tế.
+
+\section{Đánh giá hiệu năng (k6 \& Locust) và AI Benchmark}
+\begin{table}[h!]
+\centering
+\caption{Kết quả kiểm thử hiệu năng đa mức tải (k6 5 VU và Locust 150--500 VU)}
+\label{tab:perf}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.1cm} c c c c L}
+\toprule
+\rowcolor{LightBlue} Kịch bản / Công cụ & Tổng Req & Error Rate & Throughput & p50 / p95 & Nhận xét \\
+\midrule
+k6 Load (5 VU, 2.5p) & 1,812 checks & 0.00\% & 12.05 req/s & 11 ms / 22 ms & Max 91 ms; vượt xa mục tiêu $p_{95} < 200$ ms. \\
+\rowcolor{SoftRow} Locust 150 VU & 15,586 & 0.05\% (8 lỗi) & 42.49 req/s & 27 ms / 660 ms & Tải cao trên 1 replica; đuôi p95 tăng rõ. \\
+Locust 500 VU & 2,772 & 0.32\% (9 lỗi) & 8.72 req/s & 27 ms / 790 ms & Chạm ngưỡng bão hòa CPU/DB 1 replica. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Cải tiến hiệu năng \& Hoạch định hạ tầng:} Khắc phục bão \texttt{429} trong vòng lặp đo k6 bằng \textbf{Pre-created Token System}. Từ kết quả 5--500 VU, hoạch định 1 replica đủ cho 5--20 VU, 2 replicas cho 50 VU và 5 replicas + Load Balancer + PostgreSQL Read Replica cho $\ge 100$ VU.
+  \item \textbf{AI Benchmark (\texttt{reports/ai-benchmark.md}):} Độ trễ trung vị \texttt{/analyse} trên CPU đạt 76 ms (1 review), 0.80 s (8 reviews), 4.11 s (32 reviews) và 16.50 s (128 reviews). Chất lượng: Cảm xúc 300 mẫu (Accuracy 69.0\%, macro-F1 0.681), Độ liên quan 780 mẫu (Accuracy 88.7\%), Rủi ro spam 207 mẫu (Accuracy 97.6\%), Chat 90 ca (Citation ID Precision 97.3\%).
+\end{itemize}
+
+% ==================== CHƯƠNG 6 ====================
+\chapter{Rà soát bảo mật (Security Review)}
+
+Hệ thống triển khai bảo vệ nhiều lớp: \textbf{Authentication} (\texttt{bcryptjs}, JWT HS256 1h, Google OAuth kiểm tra \texttt{aud}, \texttt{AI\_SERVICE\_TOKEN} so sánh hằng thời gian), \textbf{Authorization} (chống IDOR \texttt{403} theo \texttt{userId}), \textbf{Validation} (Zod \texttt{400/422}, Drizzle ORM prepared statements, giới hạn payload \texttt{413}), \textbf{Rate Limiting} trên Redis (5 req/60s/IP cho auth, 10 req/60s/IP cho Google, 120 req/60s/user cho ingest), Helmet, CORS theo \texttt{EXTENSION\_ID} và quản lý bí mật qua \texttt{.env}.
+
+\textbf{Kết quả kiểm chứng:} Đạt \textbf{16/17 ca thủ công} (\texttt{tests/security/manual-tests.sh}), \textbf{9/9 ca HTTP trên Docker local} (chứng minh \texttt{401}, \texttt{403}, \texttt{422}, \texttt{409}, \texttt{429 + Retry-After}), và đã vá \texttt{drizzle-orm} từ \texttt{0.44.7} lên \texttt{0.45.4} giảm lỗ hổng \textbf{production từ 1 High về 0}. Ba khuyến nghị còn lại: bảo vệ/tắt route Collector khi public, bổ sung \texttt{X-RateLimit-Limit/Remaining} và tích hợp OWASP ZAP/Trivy vào CI.
+
+% ==================== CHƯƠNG 7 ====================
+\chapter{Quản lý vòng đời API và vận hành hệ thống}
+
+\begin{itemize}
+  \item \textbf{Versioning \& Kịch bản \texttt{v1 $\rightarrow$ v2} (\texttt{docs/api-lifecycle.md}):} Dùng URI Versioning \texttt{/api/v1/...} kèm \texttt{X-API-Version-Served: 1}. Breaking change (VD: đổi \texttt{rating\_id} sang \texttt{source\_review\_id}, bắt buộc \texttt{product\_title}) mở \texttt{/api/v2} chạy song song 90 ngày. Đã cài đặt thật \texttt{@Deprecated(sunsetDate, successor)} và \texttt{DeprecationInterceptor} trong \texttt{backend/src/platform.ts}: trước hạn trả \texttt{Deprecation: true}, \texttt{Sunset}, \texttt{Link}; quá hạn tự trả \textbf{\texttt{410 Gone}} (đã có unit test).
+  \item \textbf{Release CI/CD, Observability \& Incident Runbook:} Nhánh \texttt{main} bảo vệ bằng Ruleset + PR; CI chạy Spectral/OpenAPI lint, Pact contracts, migration, test, build rồi push Docker image lên GHCR. Giám sát bằng Prometheus (\texttt{alerts.yml}, \texttt{recording-rules.yml}), Grafana Performance Dashboard và Loki + Alloy gom log theo \texttt{X-Request-Id}. Xử lý sự cố theo quy trình 4 bước: Phát hiện $\rightarrow$ Truy vết \texttt{X-Request-Id} $\rightarrow$ Rollback image $\rightarrow$ Post-mortem \& regression test.
+\end{itemize}
+
+% ==================== CHƯƠNG 8 ====================
+\chapter{API như một sản phẩm và trải nghiệm lập trình viên}
+
+Tài liệu \texttt{docs/developer-guide.md}, Swagger UI (\texttt{/docs}) và Postman collection cung cấp trải nghiệm tích hợp trọn vẹn:
+\begin{itemize}
+  \item \textbf{SLO/KPI:} Uptime $\ge 99.5\%$, $p_{95}$ API CRUD $< 200$ ms (đo thật 22 ms ở 5 VU), lỗi 5xx $< 0.5\%$ (0.00\%), TTFC $\le 5$ phút.
+  \item \textbf{Quickstart 5 bước:} \texttt{/auth/register} $\rightarrow$ \texttt{/reviews/ingest} (\texttt{Idempotency-Key}) $\rightarrow$ \texttt{/products/:itemId/analyses} (\texttt{202}) $\rightarrow$ polling \texttt{/analyses/:id} $\rightarrow$ \texttt{/analyses/:id/chat}.
+  \item \textbf{Mô hình cung cấp dịch vụ (Public API):} \textbf{Free} (120 req/phút, giới hạn phân tích/ngày), \textbf{Pro} (tăng quota, chat không giới hạn, Webhook), \textbf{Enterprise} (Dedicated GPU, SLA 99.9\%, tùy biến mô hình).
+\end{itemize}
+
+% ==================== CHƯƠNG 9 ====================
+\chapter{Tổng kết dự án, hạn chế và bài học rút ra}
+
+\begin{table}[h!]
+\centering
+\caption{Đối chiếu phạm vi MVP Tuần 12 và kết quả hoàn thiện Tuần 15 (\texttt{v1.0.0})}
+\label{tab:mvp-compare}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.9cm} p{3.6cm} L}
+\toprule
+\rowcolor{LightBlue} Tiêu chí & MVP ban đầu (Tuần 12) & Kết quả hoàn thiện (Tuần 15 -- \texttt{v1.0.0}) \\
+\midrule
+Kiến trúc & Backend đơn lẻ + Extension cơ bản & SOA Docker Compose: NestJS, BullMQ, FastAPI + PyTorch + Ollama, PostgreSQL, Redis, Prometheus, Grafana, Loki, Alloy. \\
+\rowcolor{SoftRow} Năng lực AI & Cảm xúc 3 lớp cơ bản & Cảm xúc 3 lớp, 5 khía cạnh, rủi ro spam, lọc rác E5, chat RAG có trích dẫn, Recommendation Profile \& AI Benchmark. \\
+Chuẩn hóa API & REST CRUD cơ bản & OpenAPI 3.0 + Spectral, Pact Contracts, RFC 7807, \texttt{Idempotency-Key}, Cursor, \texttt{ETag/304}, \texttt{@Deprecated/410 Gone}. \\
+\rowcolor{SoftRow} Kiểm thử \& Bảo mật & Chưa có test tự động & 4 tầng test (Backend 93--97\%, AI 77--79\%), k6 ($p_{95}=22$ ms) + Locust (150--500 VU), 16/17 OWASP, 0 prod vulns. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Hạn chế còn lại:} Trọng số AI cục bộ ($\approx 2.6$ GB) tốn tài nguyên CPU/RAM nếu thiếu GPU; cần cải thiện thêm khía cạnh \textit{Giá} và \textit{recall} dẫn chứng chat; chưa có staging HTTPS công khai và browser E2E trên DOM Shopee.
+
+\textbf{Bài học rút ra:} (1) \textit{Contract-first} kết hợp Spectral và Pact ngăn lệch hợp đồng giữa Extension, Backend và AI Service ngay từ trước khi commit; (2) Tách biệt tầng kiểm thử (Unit/Integration nhanh vs Load/Locust/E2E thật) cho kết quả chính xác; (3) Chuẩn hóa RFC 7807, \texttt{X-Request-Id}, Rate Limit và \texttt{@Deprecated} ở lớp \texttt{platform} giúp toàn bộ API nhất quán và dễ bảo trì.
+
+\end{document}
